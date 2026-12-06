@@ -171,6 +171,8 @@ See the [fresh-install validation report](docs/README_VALIDATION.md) for tested 
 
 ### 2.1. Gradio Demo
 
+![Object Generation in the hosted DiffusionGS demo, with four rendered views](img/demos/online_demos.png)
+
 Try the [online demo](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS) on Hugging Face, or launch the same interface locally.
 
 ```sh
@@ -188,11 +190,9 @@ python scene_demo.py
 
 Open <http://127.0.0.1:7863> to view the object demo or <http://127.0.0.1:7860> to view the scene demo.
 
-![Object Generation in the hosted DiffusionGS demo, with four rendered views](img/demos/online_demos.png)
-
 ### 2.2. Inference Demo
 
-For command-line inference on a single image, run one of the scripts below.
+For command-line inference on a single image, run one of the scripts below:
 
 **Object Generation**
 
@@ -200,7 +200,7 @@ For command-line inference on a single image, run one of the scripts below.
 python object_infer.py
 ```
 
-Find the four views, point cloud, and textured mesh in `outputs/object_infer/`.
+The generated views, point cloud, and textured mesh will be saved in `outputs/object_infer/`
 
 **Scene Generation**
 
@@ -208,9 +208,9 @@ Find the four views, point cloud, and textured mesh in `outputs/object_infer/`.
 python scene_infer.py
 ```
 
-Find the views, point cloud, camera data, and 10-second video in `outputs/scene_infer/`.
+The generated views, point cloud, camera data, and 10-second video will be saved in `outputs/scene_infer/`
 
-Both scripts use a bundled image by default. To use your own, add `--image path/to/image.png`.
+Both scripts use a bundled image by default. To use your own, add `--image path/to/image.png`
 
 &nbsp;
 

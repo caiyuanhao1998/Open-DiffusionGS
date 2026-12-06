@@ -6,7 +6,7 @@
 [![Project](https://img.shields.io/badge/Project-page-2EA44F)](https://caiyuanhao1998.github.io/project/DiffusionGS/)
 [![Hugging Face](https://img.shields.io/badge/🤗%20Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/CaiYuanhao/DiffusionGS)
 [![Hugging Face](https://img.shields.io/badge/🤗%20Hugging%20Face-Model-yellow)](https://huggingface.co/CaiYuanhao/DiffusionGS)
-[![Object Demo](https://img.shields.io/badge/🤗%20Demo-Object-yellow)](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS)
+[![Object Demo](https://img.shields.io/badge/🤗%20Online-Demo-yellow)](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS)
 
 <h3>Baking Gaussian Splatting into Diffusion Denoiser for Fast and <br> Scalable Single-stage Image-to-3D Generation and Reconstruction</h3> 
 
@@ -169,7 +169,7 @@ See the [fresh-install validation report](docs/README_VALIDATION.md) for tested 
 
 ## 2. Quick Demo
 
-Try the [Object Generation demo](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS) on Hugging Face, or run the Object and Scene demos locally with the commands below.
+Try the [online demo](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS) on Hugging Face, or run the Object and Scene demos locally with the commands below.
 
 ![Object and Scene online demos](img/demos/online_demos.png)
 

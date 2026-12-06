@@ -94,9 +94,7 @@
 }
 .dgs-workspace .dgs-actions { gap: 8px; }
 .dgs-actions > :is(button, a) { min-width: 0 !important; }
-.dgs-pane > .dgs-actions:has(.dgs-mobile-jump) { margin-top: auto; }
 #object-controls > #object-input { flex: 1 0 var(--dgs-object-input-height); }
-#object-controls > .dgs-actions { margin-top: 0; }
 #object-results .object-result-action { min-height: 28px; }
 #object-mesh-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #scene-workspace { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); --dgs-pane-gap: 5px; --dgs-pane-padding: 10px; }
@@ -174,6 +172,13 @@
 :is(#object-views, #scene-views) .grid-container img { width: 100%; height: 100%; object-fit: contain; }
 .dgs-note, .dgs-note p { margin: 0; color: var(--body-text-color-subdued); font-size: .825rem; }
 .dgs-mobile-jump { display: none !important; }
+
+@media (min-width: 721px) {
+    /* The Scene controls set the row height. Both result tabs fill the space above the downloads. */
+    #scene-results { contain: size; --dgs-result-height: 100%; }
+    #scene-results :is(.dgs-tabs, .tabitem) { flex: 1 1 0; min-height: 0; }
+    #scene-results .tabitem > .column { height: 100%; min-height: 0; }
+}
 
 @media (min-width: 721px) and (max-height: 660px) {
     .dgs-workspace { --dgs-scene-input-height: clamp(130px, calc(.26 * var(--dgs-viewport-height)), 172px); }

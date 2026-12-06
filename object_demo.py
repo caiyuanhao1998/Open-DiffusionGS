@@ -11,8 +11,8 @@ import numpy as np
 from PIL import Image, ImageOps
 import plotly.graph_objects as go
 
-from demo_ui import STYLESHEET, demo_header, demo_theme
-from diffusionGS.utils.mesh_viewer import mesh_preview_html
+from demo_ui import STYLESHEET, TITLE, demo_header, demo_theme
+from diffusionGS.utils.mesh_viewer import ASSET_DIRECTORY, mesh_preview_html, viewer_head
 
 
 EXAMPLE_DIRECTORY = Path(__file__).parent / "extra_files/test_cases"
@@ -33,7 +33,7 @@ def point_cloud_figure(xyz, colors, max_points=5000):
     radius = max(float(np.ptp(xyz, axis=0).max()), 0.1) * 0.65
     axes = [dict(title=label, range=[float(value - radius), float(value + radius)])
             for value, label in zip(center, ["X", "Y", "Z"])]
-    figure.update_layout(height=320, margin=dict(l=0, r=0, t=0, b=0),
+    figure.update_layout(autosize=True, margin=dict(l=0, r=0, t=0, b=0),
                          scene=dict(aspectmode="cube", xaxis=axes[0], yaxis=axes[1], zaxis=axes[2],
                                     camera=dict(eye=dict(x=1.5, y=-1.8, z=1.0))))
     return figure
@@ -176,9 +176,7 @@ class ObjectDemo:
                     "**Mesh ready.** Drag to rotate or download the textured mesh.")
 
 
-def build_demo(model_dir="CaiYuanhao/DiffusionGS", output_dir="outputs/object_demo", device="cuda:0", *,
-               service=None, resume_result=None, usage=None):
-    service = service if service is not None else ObjectDemo(model_dir, output_dir, device)
+def render_object(service, resume_result=None):
     restored = None
     gallery_value, cloud_value = None, None
     if resume_result is not None:
@@ -194,7 +192,6 @@ def build_demo(model_dir="CaiYuanhao/DiffusionGS", output_dir="outputs/object_de
             size = grid.height - 4
             gallery_value = [(grid.crop((2 + i * (size + 2), 2, 2 + i * (size + 2) + size, 2 + size)),
                               f"View {i + 1}") for i in range(4)]
-    from diffusionGS.utils.mesh_viewer import ASSET_DIRECTORY, viewer_head
     gr.set_static_paths(paths=[ASSET_DIRECTORY])
 
     def extract_mesh_preview(result_directory, progress=gr.Progress()):
@@ -202,73 +199,79 @@ def build_demo(model_dir="CaiYuanhao/DiffusionGS", output_dir="outputs/object_de
         preview, obj, glb, status = service.extract_mesh(result_directory)
         return mesh_preview_html(preview), obj, glb, status
 
-    with gr.Blocks(title="DiffusionGS · Object Generation", theme=demo_theme(),
-                   head=viewer_head(), css_paths=[STYLESHEET, ASSET_DIRECTORY / "viewer.css"]) as demo:
-        result_directory = gr.State(str(directory) if restored else None)
-        demo_header("Object Generation", "One image to four views, a point cloud, and an optional textured mesh.", usage)
-        with gr.Row(elem_classes="dgs-workspace"):
-            with gr.Column(elem_id="object-controls", elem_classes="dgs-pane"):
-                image = gr.Image(value=str(directory / "input.png") if restored else str(OBJECT_EXAMPLES[0]),
-                                 type="pil", image_mode="RGBA", label="Object image", height="clamp(148px, 24vh, 210px)",
-                                 elem_id="object-input")
-                gr.Examples([[str(path)] for path in OBJECT_EXAMPLES], inputs=[image],
-                            examples_per_page=len(OBJECT_EXAMPLES), label="Examples",
-                            cache_examples=False, api_name=False, elem_id="object-examples")
-                with gr.Accordion("Advanced settings", open=False):
-                    with gr.Row():
-                        seed = gr.Number(value=62, precision=0, minimum=0, maximum=2**32 - 1, label="Seed")
-                        ratio = gr.Slider(0.5, 1, value=0.825, step=0.005, label="Foreground ratio")
-                    force = gr.Checkbox(value=False, label="Remove background from transparent images too")
-                with gr.Row(elem_classes="dgs-actions"):
-                    generate = gr.Button("Generate object", variant="primary")
-                    gr.HTML('<a href="#object-results">Results ↓</a>', elem_classes="dgs-mobile-jump")
-            with gr.Column(elem_id="object-results", elem_classes="dgs-pane"):
-                with gr.Tabs(selected="mesh" if restored else "views", elem_classes="dgs-tabs") as result_tabs:
-                    with gr.Tab("Rendered views", id="views"):
-                        views = gr.Gallery(value=gallery_value, label="Rendered object views", show_label=False,
-                                           columns=2, rows=2, height=310, object_fit="contain", interactive=False)
-                        png = gr.DownloadButton("Download views (.png)",
-                                                value=str(directory / "test.png") if restored else None,
-                                                size="sm", interactive=bool(restored))
-                    with gr.Tab("Point cloud", id="cloud"):
-                        cloud = gr.Plot(value=cloud_value, label="3D point cloud", show_label=False,
-                                        elem_classes="dgs-plot")
-                        gr.Markdown("Preview of up to 5,000 points. Download the PLY for the full object.",
-                                    elem_classes="dgs-note")
-                        ply = gr.DownloadButton("Download point cloud (.ply)",
-                                                value=str(directory / "test.ply") if restored else None,
-                                                size="sm", interactive=bool(restored))
-                    with gr.Tab("Mesh", id="mesh"):
+    result_directory = gr.State(str(directory) if restored else None)
+    with gr.Row(elem_classes="dgs-workspace"):
+        with gr.Column(elem_id="object-controls", elem_classes="dgs-pane"):
+            image = gr.Image(value=str(directory / "input.png") if restored else str(OBJECT_EXAMPLES[0]),
+                             type="pil", image_mode="RGBA", label="Object image",
+                             height="clamp(96px, min(23vh, 100dvh - 460px), 225px)",
+                             elem_id="object-input")
+            gr.Examples([[str(path)] for path in OBJECT_EXAMPLES], inputs=[image],
+                        examples_per_page=len(OBJECT_EXAMPLES), label="Examples",
+                        cache_examples=False, api_name=False, elem_id="object-examples")
+            with gr.Accordion("Advanced settings", open=True, elem_id="object-advanced"):
+                with gr.Row():
+                    seed = gr.Number(value=62, precision=0, minimum=0, maximum=2**32 - 1, label="Seed")
+                    ratio = gr.Slider(0.5, 1, value=0.825, step=0.005, label="Foreground ratio")
+                force = gr.Checkbox(value=False, label="Remove background from transparent images too")
+            with gr.Row(elem_classes="dgs-actions"):
+                generate = gr.Button("Generate object", variant="primary")
+                gr.HTML('<a href="#object-results">Results ↓</a>', elem_classes="dgs-mobile-jump")
+        with gr.Column(elem_id="object-results", elem_classes="dgs-pane"):
+            with gr.Tabs(selected="mesh" if restored else "views", elem_classes="dgs-tabs") as result_tabs:
+                with gr.Tab("Rendered views", id="views"):
+                    views = gr.Gallery(value=gallery_value, label="Rendered object views", show_label=False,
+                                       columns=2, rows=2, elem_id="object-views", object_fit="contain", interactive=False)
+                    png = gr.DownloadButton("Download views (.png)",
+                                            value=str(directory / "test.png") if restored else None,
+                                            size="sm", interactive=bool(restored))
+                with gr.Tab("Point cloud", id="cloud"):
+                    cloud = gr.Plot(value=cloud_value, label="3D point cloud", show_label=False,
+                                    elem_id="object-cloud")
+                    ply = gr.DownloadButton("Download point cloud (.ply)",
+                                            value=str(directory / "test.ply") if restored else None,
+                                            size="sm", interactive=bool(restored))
+                with gr.Tab("Mesh", id="mesh"):
+                    mesh_preview = gr.HTML(mesh_preview_html(restored[0] if restored else None),
+                                           label="Exported mesh preview", elem_id="object-mesh-preview")
+                    with gr.Row(elem_classes="dgs-actions"):
                         mesh_button = gr.Button("Extract mesh", size="sm", interactive=bool(restored))
-                        mesh_preview = gr.HTML(mesh_preview_html(restored[0] if restored else None),
-                                               label="Exported mesh preview", elem_id="object-mesh-preview")
-                        with gr.Row(elem_classes="dgs-actions"):
-                            glb = gr.DownloadButton("Download GLB", value=restored[2] if restored else None,
-                                                    size="sm", interactive=bool(restored))
-                            obj = gr.DownloadButton("Download OBJ ZIP", value=restored[1] if restored else None,
-                                                    size="sm", interactive=bool(restored))
-                        mesh_status = gr.Markdown(restored[3] if restored else None,
-                                                  elem_id="object-mesh-status", elem_classes="dgs-note")
-                with gr.Row(elem_classes="dgs-status-row"):
-                    status = gr.Markdown("Previous object restored." if restored else
-                                         "Select Generate object to see the rendered views.", elem_classes="dgs-note")
-                    gr.HTML('<a href="#object-controls">Input ↑</a>', elem_classes="dgs-mobile-jump")
-        generation = generate.click(
-            service.generate, [image, seed, ratio, force],
-            [views, cloud, ply, png, mesh_preview, obj, glb, result_directory, status, mesh_status],
-            api_name="generate_object", concurrency_id="object_gpu", concurrency_limit=1,
-        )
-        generation.success(
-            lambda: (gr.update(interactive=True), gr.update(interactive=True),
-                     gr.update(interactive=True), gr.update(interactive=False),
-                     gr.update(interactive=False), gr.update(selected="views")),
-            outputs=[ply, png, mesh_button, obj, glb, result_tabs], queue=False, api_name=False,
-        )
-        extraction = mesh_button.click(extract_mesh_preview, [result_directory],
-                                       [mesh_preview, obj, glb, mesh_status], api_name="extract_mesh",
-                                       concurrency_id="object_gpu", concurrency_limit=1, show_progress="full")
-        extraction.success(lambda: (gr.update(interactive=True), gr.update(interactive=True)),
-                           outputs=[obj, glb], queue=False, api_name=False)
+                        glb = gr.DownloadButton("Download GLB", value=restored[2] if restored else None,
+                                                size="sm", interactive=bool(restored))
+                        obj = gr.DownloadButton("Download OBJ ZIP", value=restored[1] if restored else None,
+                                                size="sm", interactive=bool(restored))
+                    mesh_status = gr.Markdown(restored[3] if restored else None,
+                                              elem_id="object-mesh-status", elem_classes="dgs-note")
+            with gr.Row(elem_classes="dgs-status-row"):
+                status = gr.Markdown("Previous object restored." if restored else
+                                     "Select Generate object to see the rendered views.", elem_classes="dgs-note")
+                gr.HTML('<a href="#object-controls">Input ↑</a>', elem_classes="dgs-mobile-jump")
+    generation = generate.click(
+        service.generate, [image, seed, ratio, force],
+        [views, cloud, ply, png, mesh_preview, obj, glb, result_directory, status, mesh_status],
+        api_name="generate_object", concurrency_id="object_gpu", concurrency_limit=1,
+    )
+    generation.success(
+        lambda: (gr.update(interactive=True), gr.update(interactive=True),
+                 gr.update(interactive=True), gr.update(interactive=False),
+                 gr.update(interactive=False), gr.update(selected="views")),
+        outputs=[ply, png, mesh_button, obj, glb, result_tabs], queue=False, api_name=False,
+    )
+    extraction = mesh_button.click(extract_mesh_preview, [result_directory],
+                                   [mesh_preview, obj, glb, mesh_status], api_name="extract_mesh",
+                                   concurrency_id="object_gpu", concurrency_limit=1, show_progress="full")
+    extraction.success(lambda: (gr.update(interactive=True), gr.update(interactive=True)),
+                       outputs=[obj, glb], queue=False, api_name=False)
+    return generation
+
+
+def build_demo(model_dir="CaiYuanhao/DiffusionGS", output_dir="outputs/object_demo", device="cuda:0", *,
+               service=None, resume_result=None, usage=None):
+    service = service if service is not None else ObjectDemo(model_dir, output_dir, device)
+    with gr.Blocks(title=TITLE, theme=demo_theme(),
+                   head=viewer_head(), css_paths=[STYLESHEET, ASSET_DIRECTORY / "viewer.css"]) as demo:
+        demo_header(usage)
+        generation = render_object(service, resume_result)
         if usage is not None:
             usage.bind(demo, generation)
     return demo.queue(max_size=8, default_concurrency_limit=1)

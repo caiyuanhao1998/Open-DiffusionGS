@@ -133,6 +133,22 @@ class CountersTest(unittest.TestCase):
         self.assertIn("12 successful runs", summary)
         self.assertEqual(rows[-1], ["2026-12-04", 2])
 
+    def test_combined_inference_counts_share_one_local_day_and_window(self):
+        data = state()
+        channels = ("diffusiongs-object", "diffusiongs-scene")
+        data["started_at"].update({channel: "2026-10-01T12:00:00+00:00" for channel in channels})
+        data["days"] = {
+            "2026-11-05": {channels[0]: 90},
+            "2026-11-06": {channels[1]: 4},
+            "2026-12-05": {channels[0]: 2, channels[1]: 3, "retinexformer": 100},
+            "2026-12-06": {channels[1]: 80},
+        }
+        when = datetime(2026, 12, 6, 7, 59, tzinfo=timezone.utc)
+        badges = success_badges(data, channels, now=when)
+        self.assertIn(">9</strong>", badges)
+        self.assertIn(">5</strong>", badges)
+        self.assertEqual(success_badges(None, channels, now=when).count(">—</strong>"), 2)
+
     def test_measured_zero_is_distinct_from_untracked_history(self):
         data = state()
         when = datetime(2026, 11, 11, 20, tzinfo=timezone.utc)

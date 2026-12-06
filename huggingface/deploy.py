@@ -1,4 +1,4 @@
-"""Publish the two Spaces from the shared demo source and a prebuilt CUDA wheel."""
+"""Publish the DiffusionGS Space from the demo source and a prebuilt CUDA wheel."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -16,27 +16,19 @@ def tracked_files(directory):
 
 def deploy(wheel):
     api = HfApi()
-    object_files = [(path, ROOT / path) for directory in ("diffusionGS", "extra_files")
-                    for path in tracked_files(directory) if path]
-    object_files += [(name, ROOT / name) for name in
-                     ("object_demo.py", "scene_demo.py", "demo_ui.py", "camera_trajectories.py")]
-    object_files += [(name, ROOT / "huggingface/object" / name) for name in
-                     ("README.md", "space_app.py", "space_success_stats.py", "requirements.txt", "packages.txt")]
-    object_files += [(f"wheels/{wheel.name}", wheel),
-                     ("wheels/RASTERIZER_LICENSE.md", ROOT / "submodules/diff-gaussian-rasterization/LICENSE.md")]
-    screenshots = [(f"img/demos/{name}.png", ROOT / f"img/demos/{name}.png")
-                   for name in ("object_demo", "scene_demo", "online_demos")]
-    for repo, files in (
-        ("CaiYuanhao/DiffusionGS-Object", object_files + screenshots),
-        ("CaiYuanhao/DiffusionGS-Scene", screenshots + [(name, ROOT / "huggingface/scene" / name)
-                                                     for name in ("README.md", "index.html")]),
-    ):
-        commit = api.create_commit(
-            repo_id=repo, repo_type="space", commit_message="Deploy DiffusionGS online generation demos",
-            operations=[CommitOperationAdd(path_in_repo=dest, path_or_fileobj=str(source))
-                        for dest, source in files],
-        )
-        print(repo, commit.oid, flush=True)
+    files = [(path, ROOT / path) for directory in ("diffusionGS", "extra_files", "img/demos")
+             for path in tracked_files(directory) if path]
+    files += [(name, ROOT / name) for name in
+              ("object_demo.py", "scene_demo.py", "demo_ui.py", "camera_trajectories.py")]
+    files += [(name, ROOT / "huggingface/object" / name) for name in
+              ("README.md", "space_app.py", "space_ui.py", "space_success_stats.py", "requirements.txt", "packages.txt")]
+    files += [(f"wheels/{wheel.name}", wheel),
+              ("wheels/RASTERIZER_LICENSE.md", ROOT / "submodules/diff-gaussian-rasterization/LICENSE.md")]
+    commit = api.create_commit(
+        repo_id="CaiYuanhao/DiffusionGS", repo_type="space", commit_message="Deploy the DiffusionGS Space",
+        operations=[CommitOperationAdd(path_in_repo=dest, path_or_fileobj=str(source)) for dest, source in files],
+    )
+    print(commit.commit_url, flush=True)
 
 
 if __name__ == "__main__":

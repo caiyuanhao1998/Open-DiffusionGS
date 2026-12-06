@@ -144,7 +144,7 @@ def trajectory_figure(trajectory):
         mode="lines+markers", name="Video path",
         line=dict(color="#4b8bff", width=5),
         marker=dict(size=2, color=list(range(len(poses))), colorscale="Viridis",
-                    colorbar=dict(title="Frame")),
+                    showscale=False),
         text=[f"Frame {i}" for i in range(len(poses))], hoverinfo="text",
     ))
     keyframes = set(trajectory.keyframe_indices.tolist())
@@ -202,10 +202,10 @@ def trajectory_figure(trajectory):
     axes = [dict(title=label, range=[float(center - radius), float(center + radius)])
             for center, label in zip(midpoint, ["X (right)", "Z (forward)", "−Y (up)"])]
     fig.update_layout(
-        title=trajectory.preset, height=320,
-        margin=dict(l=0, r=0, t=40, b=0),
+        autosize=True, showlegend=False,
+        margin=dict(l=0, r=0, t=12, b=0),
         scene=dict(xaxis=axes[0], yaxis=axes[1], zaxis=axes[2], aspectmode="cube",
                    camera=dict(eye=dict(x=1.6, y=-1.8, z=1.2))),
-        legend=dict(orientation="h", y=-0.04), uirevision="camera-preview",
+        uirevision="camera-preview",
     )
     return fig

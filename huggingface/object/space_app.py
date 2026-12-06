@@ -1,4 +1,4 @@
-"""Shared ZeroGPU backend for the Object and Scene Hugging Face Spaces."""
+"""ZeroGPU backend for the DiffusionGS Space."""
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,17 +13,19 @@ for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
 # ZeroGPU must install its CUDA emulation before torch is imported.
 import spaces
 import torch
-import gradio as gr
 from huggingface_hub import snapshot_download
 from omegaconf import OmegaConf
+from starlette.responses import RedirectResponse
+from starlette.routing import Route
 
-from object_demo import ObjectDemo, build_demo as build_object_demo
-from scene_demo import SceneDemo, build_demo as build_scene_demo
+from object_demo import ObjectDemo
+from scene_demo import SceneDemo
 from diffusionGS.models.denoiser.denoiser import DGSDenoiser
 from diffusionGS.models.diffusion import create_diffusion
 from diffusionGS.pipeline_scene import DiffusionGSScenePipeline
 from diffusionGS.pipline_obj import DiffusionGSPipeline
 from space_success_stats import SuccessStats, UsageDisplay
+from space_ui import build_space_demo
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT_ROOT = Path(os.environ.get("DIFFUSIONGS_OUTPUT_DIR", ROOT / "outputs")).resolve()
@@ -111,14 +113,14 @@ def generate_scene(image, preset, translation_scale, rotation_degrees, fov_degre
 object_service.generate = stats.successful("diffusiongs-object")(generate_object)
 object_service.geometry_extractor = extract_mesh_geometry
 scene_service.generate = stats.successful("diffusiongs-scene")(generate_scene)
-demo = build_object_demo(service=object_service, usage=UsageDisplay(stats, "diffusiongs-object"))
-with demo:
-    gr.Navbar(main_page_name="Object Generation")
-scene_demo = build_scene_demo(service=scene_service, usage=UsageDisplay(stats, "diffusiongs-scene"))
-with demo.route("Scene Generation", "/scene"):
-    gr.Navbar(main_page_name="Object Generation")
-    scene_demo.render()
+demo = build_space_demo(object_service, scene_service,
+                        UsageDisplay(stats, ("diffusiongs-object", "diffusiongs-scene")))
+
+
+async def legacy_scene(request):
+    return RedirectResponse("./?" + request.url.include_query_params(mode="scene").query)
 
 if __name__ == "__main__":
     demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")),
-                max_file_size="20mb", allowed_paths=[str(OUTPUT_ROOT)], ssr_mode=False)
+                max_file_size="20mb", allowed_paths=[str(OUTPUT_ROOT)], ssr_mode=False,
+                app_kwargs={"routes": [Route("/scene", legacy_scene)]})

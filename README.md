@@ -6,8 +6,8 @@
 [![Project](https://img.shields.io/badge/Project-page-2EA44F)](https://caiyuanhao1998.github.io/project/DiffusionGS/)
 [![Hugging Face](https://img.shields.io/badge/🤗%20Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/CaiYuanhao/DiffusionGS)
 [![Hugging Face](https://img.shields.io/badge/🤗%20Hugging%20Face-Model-yellow)](https://huggingface.co/CaiYuanhao/DiffusionGS)
-[![Object Demo](https://img.shields.io/badge/🤗%20Demo-Object-yellow)](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS-Object)
-[![Scene Demo](https://img.shields.io/badge/🤗%20Demo-Scene-yellow)](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS-Scene)
+[![Object Demo](https://img.shields.io/badge/🤗%20Demo-Object-yellow)](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS?mode=object)
+[![Scene Demo](https://img.shields.io/badge/🤗%20Demo-Scene-yellow)](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS?mode=scene)
 
 <h3>Baking Gaussian Splatting into Diffusion Denoiser for Fast and <br> Scalable Single-stage Image-to-3D Generation and Reconstruction</h3> 
 
@@ -52,7 +52,7 @@ This is an implementation of our work "Baking Gaussian Splatting into Diffusion 
 
 ### News
 - **2026.11.13 :** We release the [exported mesh results](https://huggingface.co/datasets/CaiYuanhao/DiffusionGS/tree/main/meshes) for all 95 object point clouds, with interactive mesh viewers on our [project page](https://caiyuanhao1998.github.io/project/DiffusionGS/).
-- **2026.11.09 :** Try our [Object Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS-Object) and [Scene Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS-Scene) online demos on Hugging Face Spaces. 🤗
+- **2026.11.09 :** Try our [Object Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS?mode=object) and [Scene Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS?mode=scene) online demos on Hugging Face Spaces. 🤗
 - **2025.11.20 :** Added mesh exportation code. Feel free to have a try. 💫
 - **2025.10.23 :** Add mesh exportion example. Code of this part will also will be released. 🤗
 - **2025.10.17 :** Add visual comparisons between Hunyuan-v2.5 and our open-source model.  Our method is over **7.5x** Hunyuan-v2.5 model.  🚀
@@ -170,7 +170,7 @@ See the [fresh-install validation report](docs/README_VALIDATION.md) for tested 
 
 ## 2. Quick Demo
 
-Try [Object Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS-Object) and [Scene Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS-Scene) online on Hugging Face Spaces, or run the demos locally with the commands below.
+Try [Object Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS?mode=object) and [Scene Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS?mode=scene) in the shared Hugging Face Space, or run the demos locally with the commands below.
 
 ![Object and Scene online demos](img/demos/online_demos.png)
 

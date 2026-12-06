@@ -1,20 +1,10 @@
 # Successful-run counts
 
-The shared backend records Object and Scene generation separately, only after
-their GPU calls return successfully. The Scene Space embeds the same backend,
-so a scene generated through either entry point counts once for Scene. Mesh
-extraction, camera previews, downloads, visits, and failed requests do not count.
-
-Badges at the right edge of each title row show the last 30 days' total and today's
-successful runs. The **Daily success history** panel contains the daily table
-for today and the preceding 29 days. Dates use
-`America/Los_Angeles`. History before instrumentation starts is unavailable;
-the total includes the available recorded activity without waiting for a full month.
+Object and Scene generation each record one event on their original channel after a successful GPU call. The Space header sums the two channels for today and the most recent 30 local dates, including today. Dates use `America/Los_Angeles`. Both periods include the history recorded before the Space was merged. Mesh extraction, camera previews, downloads, visits, and failed requests do not count.
 
 The private dataset `CaiYuanhao/space-success-stats` stores the aggregate counts.
 Add a long-lived fine-grained token with read/write permission only for that
-dataset as the `SPACE_STATS_TOKEN` Secret on **DiffusionGS-Object**. The static
-Scene Space requires no secret. `SPACE_STATS_REPO` can optionally select another
+dataset as the `SPACE_STATS_TOKEN` Secret on the **DiffusionGS** Space. `SPACE_STATS_REPO` can optionally select another
 initialized private dataset. Never put tokens in repository files. The expiring
 interactive OAuth login is not used as a runtime credential.
 
@@ -29,7 +19,7 @@ does not prevent returning generated results; failed counter writes produce an
 anonymous `SUCCESS_COUNT_NOT_SAVED` log entry for recovery after retries.
 
 Badges load on page opening and update automatically after successful generation.
-Open **Daily success history** and click **Refresh counts** to reload from storage. Cached remote reads expire after 30 seconds.
+Cached remote reads expire after 30 seconds.
 
 ```sh
 python -m unittest discover -s tests -p test_space_success_stats.py -v

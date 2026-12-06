@@ -2,7 +2,6 @@
 
 import copy
 import functools
-import html
 import json
 import logging
 import os
@@ -198,84 +197,43 @@ def summarize(data, channel, *, now=None):
     return summary, rows
 
 
-def success_badges(data, channel, *, now=None, title=None):
-    """Keep unavailable history distinct from a measured count of zero."""
-    local, first_day, started, total = rolling_period(data, channel, now=now)
+def success_badges(data, channels, *, now=None):
+    """Display completed inferences across the selected channels from one snapshot."""
+    now = now or datetime.now(timezone.utc)
+    channels = (channels,) if isinstance(channels, str) else channels
+    periods = [rolling_period(data, channel, now=now) for channel in channels]
     recent, today = "—", "—"
-    recent_note = "No historical data"
-    today_note = "Success counts are temporarily unavailable"
-    if started is not None:
-        recent = f"{total:,}"
-        today = f'{data["days"].get(local.date().isoformat(), {}).get(channel, 0):,}'
-        today_note = f"Successful runs on {local:%Y-%m-%d} ({TIMEZONE})"
-        recent_note = (f"Successful runs from {first_day:%Y-%m-%d} through {local:%Y-%m-%d} "
-                       f"({TIMEZONE}); recorded since {started:%Y-%m-%d}")
-
-    def chip(label, value, note):
-        return (
-            '<span style="display:inline-flex;align-items:center;gap:8px;padding:7px 12px;'
-            'border:1px solid var(--border-color-primary,#d1d5db);border-radius:999px;'
-            'background:var(--background-fill-secondary,#f9fafb);font-size:14px;" '
-            f'title="{html.escape(note, quote=True)}">'
-            f'<span style="color:var(--body-text-color-subdued,#6b7280)">{label}</span>'
-            f'<strong style="font-variant-numeric:tabular-nums">{html.escape(value)}</strong></span>'
-        )
-
-    badges = ('<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;'
-            'margin-left:auto;flex:0 0 auto;" '
-            'aria-label="Successful runs">'
-            + chip("Last 30 days", recent, recent_note)
-            + chip("Today", today, today_note) + '</div>')
-    if title is None:
-        return badges
-    return ('<div style="display:flex;align-items:center;justify-content:space-between;'
-            'flex-wrap:wrap;gap:12px;width:100%;margin:0 0 8px;">'
-            '<h1 style="flex:1 1 20rem;min-width:0;margin:0;padding:0;text-align:left;'
-            'font-size:clamp(1.4rem,2.5vw,2rem);font-weight:600;line-height:1.25;">'
-            + html.escape(title) + '</h1>' + badges + '</div>')
+    if any(start is not None for _, _, start, _ in periods):
+        local = now.astimezone(ZoneInfo(TIMEZONE)).date().isoformat()
+        counts = data["days"].get(local, {})
+        recent = f"{sum(total or 0 for _, _, _, total in periods):,}"
+        today = f"{sum(counts.get(channel, 0) for channel in channels):,}"
+    return (
+        f'<div class="inference-counts" aria-label="Successful inferences" title="Successful inferences · {TIMEZONE}">'
+        '<span class="inference-label">Inference</span>'
+        f'<dl><div><dt>Last 30 days</dt><dd><strong>{recent}</strong></dd></div>'
+        f'<div><dt>Today</dt><dd><strong>{today}</strong></dd></div></dl></div>'
+    )
 
 
 class UsageDisplay:
-    """Align right-side badges with the title and refresh after successful runs."""
-
-    def __init__(self, stats, channel):
+    def __init__(self, stats, channels):
         self.stats = stats
-        self.channel = channel
+        self.channels = channels
         self.header = None
-        self.title = None
 
-    def render_header(self, title):
+    def render_header(self):
         import gradio as gr
-        self.title = title
-        self.header = gr.HTML(success_badges(None, self.channel, title=title),
-                              elem_classes=["success-counts"], padding=False)
+        self.header = gr.HTML(success_badges(None, self.channels), elem_classes="success-counts")
 
     def load(self):
         try:
             data = self.stats.snapshot()
         except Exception:
-            return success_badges(None, self.channel, title=self.title), "Success counts are temporarily unavailable.", []
-        summary, rows = summarize(data, self.channel)
-        note = summary.split("\n\n", 1)[-1]
-        return success_badges(data, self.channel, title=self.title), note, rows
+            data = None
+        return success_badges(data, self.channels)
 
-    def bind(self, demo, generation):
-        import gradio as gr
-        if self.header is None:
-            raise ValueError("Render the usage header before binding its events")
-        with gr.Accordion("Daily success history", open=False):
-            summary = gr.Markdown("Loading success counts…")
-            daily = gr.Dataframe(headers=[f"Date ({TIMEZONE})", "Successful runs"],
-                                 datatype=["str", "number"], value=[], interactive=False,
-                                 label="Daily successful runs", row_count=(0, "dynamic"))
-            refresh = gr.Button("Refresh counts", size="sm")
-        outputs = [self.header, summary, daily]
-
-        def refresh_counts():
-            with self.stats.lock:
-                self.stats.cached = None
-            return self.load()
-
-        demo.load(self.load, outputs=outputs, queue=False, api_name=False)
-        refresh.click(refresh_counts, outputs=outputs, queue=False, api_name=False)
-        generation.success(self.load, outputs=outputs, queue=False, api_name=False)
+    def bind(self, demo, *generations):
+        demo.load(self.load, outputs=self.header, queue=False, show_progress="hidden", api_name=False)
+        for generation in generations:
+            generation.success(self.load, outputs=self.header, queue=False, show_progress="hidden", api_name=False)

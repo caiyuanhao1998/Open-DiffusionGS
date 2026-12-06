@@ -169,15 +169,21 @@ See the [fresh-install validation report](docs/README_VALIDATION.md) for tested 
 
 ## 2. Quick Demo
 
-Try the [online demo](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS) on Hugging Face, or run the Object and Scene demos locally with the commands below.
+Try the [online demo](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS) on Hugging Face, or launch the same interface locally.
 
-![Object and Scene online demos](img/demos/online_demos.png)
+```sh
+python demo.py
+```
+
+Open http://127.0.0.1:7860 and choose **Object Generation** or **Scene Generation**. The usage counters in the screenshot count successful generations on the hosted Space and appear only there.
+
+![Object Generation in the hosted DiffusionGS demo, with four rendered views](img/demos/online_demos.png)
 
 ### 2.1 Object Generation
 
 Generate a 3D object from a single reference image, with rendered views, a Gaussian point cloud, and optional textured mesh extraction. The Gradio demo lets you upload an image or try a bundled example, preview the result, and download the point cloud or 2K textured mesh as GLB / OBJ ZIP.
 
-Gradio demo:
+To open the demo in Object mode, run
 
 ```sh
 python object_demo.py
@@ -195,7 +201,7 @@ python object_infer.py
 
 Generate a 3D scene from a single reference image and render a video of the reconstructed scene. The Gradio demo includes example images, previews of the generated views and video, and point-cloud downloads.
 
-Gradio demo:
+To open the demo in Scene mode, run
 
 ```sh
 python scene_demo.py

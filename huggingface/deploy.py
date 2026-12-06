@@ -19,9 +19,9 @@ def deploy(wheel):
     files = [(path, ROOT / path) for directory in ("diffusionGS", "extra_files", "img/demos")
              for path in tracked_files(directory) if path]
     files += [(name, ROOT / name) for name in
-              ("object_demo.py", "scene_demo.py", "demo_ui.py", "camera_trajectories.py")]
+              ("demo.py", "object_demo.py", "scene_demo.py", "demo_ui.py", "space_ui.py", "camera_trajectories.py")]
     files += [(name, ROOT / "huggingface/object" / name) for name in
-              ("README.md", "space_app.py", "space_ui.py", "space_success_stats.py", "requirements.txt", "packages.txt")]
+              ("README.md", "space_app.py", "space_success_stats.py", "requirements.txt", "packages.txt")]
     files += [(f"wheels/{wheel.name}", wheel),
               ("wheels/RASTERIZER_LICENSE.md", ROOT / "submodules/diff-gaussian-rasterization/LICENSE.md")]
     commit = api.create_commit(

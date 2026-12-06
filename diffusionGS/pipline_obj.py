@@ -52,9 +52,10 @@ class DiffusionGSPipeline():
         # 1. Download the checkpoints and configshf download CaiYuanhao/DiffusionGS
         # use snapshot download here to get it working from from_pretrained
         if not os.path.isdir(pretrained_model_name_or_path):
-            ckpt_path = hf_hub_download(repo_id=pretrained_model_name_or_path, filename="obj_ckpt_512.ckpt", repo_type="model")
-            config_path = hf_hub_download(repo_id=pretrained_model_name_or_path, filename="obj_configs.yaml", repo_type="model")
-            cam_template_path = hf_hub_download(repo_id=pretrained_model_name_or_path, filename="camera_template.pt", repo_type="model")
+            cache_dir = kwargs.get("cache_dir")
+            ckpt_path = hf_hub_download(pretrained_model_name_or_path, "obj_ckpt_512.ckpt", cache_dir=cache_dir)
+            config_path = hf_hub_download(pretrained_model_name_or_path, "obj_configs.yaml", cache_dir=cache_dir)
+            cam_template_path = hf_hub_download(pretrained_model_name_or_path, "camera_template.pt", cache_dir=cache_dir)
         else:
             ckpt_path = os.path.join(pretrained_model_name_or_path, "obj_ckpt_512.ckpt")
             config_path = os.path.join(pretrained_model_name_or_path, "obj_configs.yaml")

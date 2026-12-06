@@ -1,5 +1,4 @@
 """Gradio demo for single-image 3D object generation and optional mesh export."""
-import argparse
 import json
 from pathlib import Path
 import tempfile
@@ -11,8 +10,7 @@ import numpy as np
 from PIL import Image, ImageOps
 import plotly.graph_objects as go
 
-from demo_ui import STYLESHEET, TITLE, demo_header, demo_theme
-from diffusionGS.utils.mesh_viewer import ASSET_DIRECTORY, mesh_preview_html, viewer_head
+from demo_ui import ASSET_DIRECTORY, mesh_preview_html
 
 
 EXAMPLE_DIRECTORY = Path(__file__).parent / "extra_files/test_cases"
@@ -41,8 +39,9 @@ def point_cloud_figure(xyz, colors, max_points=5000):
 
 class ObjectDemo:
     def __init__(self, model_dir="CaiYuanhao/DiffusionGS", output_dir="outputs/object_demo",
-                 device="cuda:0"):
+                 device="cuda:0", *, cache_dir=None):
         self.model_dir = model_dir
+        self.cache_dir = cache_dir
         self.output_dir = Path(output_dir).resolve()
         self.device = device
         self.pipeline = None
@@ -72,7 +71,7 @@ class ObjectDemo:
             if self.pipeline is None:
                 progress(0, desc="Loading object model")
                 self.pipeline = DiffusionGSPipeline.from_pretrained(
-                    self.model_dir, device=self.device, torch_dtype=torch.float16,
+                    self.model_dir, device=self.device, torch_dtype=torch.float16, cache_dir=self.cache_dir,
                 )
             self.output_dir.mkdir(parents=True, exist_ok=True)
             directory = Path(tempfile.mkdtemp(prefix="object-", dir=self.output_dir))
@@ -270,30 +269,15 @@ def render_object(service, resume_result=None):
 
 
 def build_demo(model_dir="CaiYuanhao/DiffusionGS", output_dir="outputs/object_demo", device="cuda:0", *,
-               service=None, resume_result=None, usage=None):
-    service = service if service is not None else ObjectDemo(model_dir, output_dir, device)
-    with gr.Blocks(title=TITLE, theme=demo_theme(),
-                   head=viewer_head(), css_paths=[STYLESHEET, ASSET_DIRECTORY / "viewer.css"]) as demo:
-        demo_header(usage)
-        generation = render_object(service, resume_result)
-        if usage is not None:
-            usage.bind(demo, generation)
-    return demo.queue(max_size=8, default_concurrency_limit=1)
+               service=None, resume_result=None):
+    from demo import build_local_demo
+    return build_local_demo(model_dir, device=device, object_dir=output_dir, object_service=service,
+                            resume_result=resume_result)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model-dir", default="CaiYuanhao/DiffusionGS")
-    parser.add_argument("--output-dir", default="outputs/object_demo")
-    parser.add_argument("--device", default="cuda:0")
-    parser.add_argument("--server-name", default="127.0.0.1")
-    parser.add_argument("--server-port", type=int, default=7863)
-    parser.add_argument("--share", action="store_true")
-    parser.add_argument("--resume-result", help="Restore an existing local demo result without regenerating it")
-    args = parser.parse_args()
-    demo = build_demo(args.model_dir, args.output_dir, args.device, resume_result=args.resume_result)
-    demo.launch(server_name=args.server_name, server_port=args.server_port,
-                share=args.share, show_error=True, allowed_paths=[str(Path(args.output_dir).resolve())])
+    from demo import main as launch
+    launch(initial_mode="object", default_port=7863)
 
 
 if __name__ == "__main__":

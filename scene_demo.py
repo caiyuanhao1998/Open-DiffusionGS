@@ -1,5 +1,4 @@
 """Gradio demo for single-image 3D scene generation and camera control."""
-import argparse
 import gc
 import json
 import math
@@ -12,7 +11,6 @@ import gradio as gr
 from PIL import Image
 
 from camera_trajectories import TRAJECTORY_PRESETS, build_trajectory, trajectory_figure
-from demo_ui import STYLESHEET, TITLE, demo_header, demo_theme
 
 
 EXAMPLE_IMAGE = Path(__file__).parent / "extra_files/test_cases/scene_room.png"
@@ -159,7 +157,7 @@ class SceneDemo:
                     str(camera_path), trajectory_figure(trajectory), status)
 
 
-def render_scene(service):
+def render_scene(service, *, concurrency_id=None):
     with gr.Row(elem_classes="dgs-workspace", elem_id="scene-workspace"):
         with gr.Column(elem_id="scene-controls", elem_classes="dgs-pane"):
             with gr.Row(elem_id="scene-inputs"):
@@ -214,10 +212,9 @@ def render_scene(service):
     for control in camera_inputs:
         control.change(preview_trajectory, camera_inputs, plot, queue=False, api_name=False)
     generation = generate.click(
-        service.generate,
-        [image, preset, translation, rotation, fov, duration, resolution, steps, seed, fps],
+        service.generate, [image, preset, translation, rotation, fov, duration, resolution, steps, seed, fps],
         [video, gallery, ply, camera_file, plot, status],
-        api_name="generate_scene", concurrency_limit=1,
+        api_name="generate_scene", concurrency_limit=1, concurrency_id=concurrency_id,
     )
     generation.success(
         lambda: (gr.update(interactive=True), gr.update(interactive=True), gr.update(selected="video")),
@@ -227,31 +224,15 @@ def render_scene(service):
 
 
 def build_demo(model_dir="CaiYuanhao/DiffusionGS", cache_dir=None,
-               output_dir="outputs/scene_demo", device="cuda:0", *, service=None, usage=None):
-    service = service if service is not None else SceneDemo(model_dir, cache_dir, output_dir, device)
-    with gr.Blocks(title=TITLE, theme=demo_theme(), css_paths=STYLESHEET) as demo:
-        demo_header(usage)
-        generation = render_scene(service)
-        if usage is not None:
-            usage.bind(demo, generation)
-    return demo.queue(max_size=8, default_concurrency_limit=1)
+               output_dir="outputs/scene_demo", device="cuda:0", *, service=None):
+    from demo import build_local_demo
+    return build_local_demo(model_dir, device=device, cache_dir=cache_dir, scene_dir=output_dir,
+                            initial_mode="scene", scene_service=service)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model-dir", default="CaiYuanhao/DiffusionGS",
-                        help="Hugging Face repo or local directory with scene_ckpt_256/512.ckpt")
-    parser.add_argument("--cache-dir", default=None, help="Hugging Face checkpoint cache")
-    parser.add_argument("--output-dir", default="outputs/scene_demo")
-    parser.add_argument("--device", default="cuda:0")
-    parser.add_argument("--server-name", default="127.0.0.1")
-    parser.add_argument("--server-port", type=int, default=7860)
-    parser.add_argument("--share", action="store_true")
-    args = parser.parse_args()
-    demo = build_demo(args.model_dir, args.cache_dir, args.output_dir, args.device)
-    demo.launch(server_name=args.server_name, server_port=args.server_port,
-                share=args.share, show_error=True,
-                allowed_paths=[str(Path(args.output_dir).resolve())])
+    from demo import main as launch
+    launch(initial_mode="scene")
 
 
 if __name__ == "__main__":

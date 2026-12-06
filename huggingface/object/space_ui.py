@@ -36,6 +36,15 @@ def build_space_demo(object_service, scene_service, usage):
                 };
                 window.addEventListener("message", fitToHub);
                 fitToHub();
+                document.getElementById("dgs-mode-picker").addEventListener("click", event => {
+                    const link = event.target.closest?.(".dgs-mobile-jump a");
+                    if (!link || !window.parentIFrame?.scrollToOffset) return;
+                    const section = document.getElementById(link.hash.slice(1));
+                    if (section) {
+                        event.preventDefault();
+                        window.parentIFrame.scrollToOffset(0, section.getBoundingClientRect().top + window.scrollY - 8);
+                    }
+                });
             }
         }""", api_name=False)
         usage.bind(demo, object_generation, scene_generation)

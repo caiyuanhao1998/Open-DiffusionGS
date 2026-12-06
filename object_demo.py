@@ -204,7 +204,7 @@ def render_object(service, resume_result=None):
         with gr.Column(elem_id="object-controls", elem_classes="dgs-pane"):
             image = gr.Image(value=str(directory / "input.png") if restored else str(OBJECT_EXAMPLES[0]),
                              type="pil", image_mode="RGBA", label="Object image",
-                             height="clamp(96px, min(23vh, 100dvh - 460px), 225px)",
+                             height="var(--dgs-object-input-height)",
                              elem_id="object-input")
             gr.Examples([[str(path)] for path in OBJECT_EXAMPLES], inputs=[image],
                         examples_per_page=len(OBJECT_EXAMPLES), label="Examples",

@@ -22,6 +22,21 @@ def build_space_demo(object_service, scene_service, usage):
             if (new URLSearchParams(window.location.search).get("mode") === "scene") {
                 document.getElementById("dgs-scene-mode-button")?.click();
             }
+            if (window.parent !== window) {
+                const fitToHub = () => {
+                    if (!window.parentIFrame?.getPageInfo) return;
+                    window.removeEventListener("message", fitToHub);
+                    window.parentIFrame.getPageInfo(({clientHeight, offsetTop}) => {
+                        // Gradio adds footer space when it reports the iframe height to the Hub.
+                        const available = clientHeight - Math.max(0, offsetTop) - 54;
+                        if (available > 0) {
+                            document.documentElement.style.setProperty("--dgs-hub-height", available + "px");
+                        }
+                    });
+                };
+                window.addEventListener("message", fitToHub);
+                fitToHub();
+            }
         }""", api_name=False)
         usage.bind(demo, object_generation, scene_generation)
     return demo.queue(max_size=8, default_concurrency_limit=1)

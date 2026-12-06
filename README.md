@@ -169,47 +169,34 @@ See the [fresh-install validation report](docs/README_VALIDATION.md) for tested 
 
 ## 2. Quick Demo
 
+### 2.1. Gradio Demo
+
 Try the [online demo](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS) on Hugging Face, or launch the same interface locally.
 
 ```sh
 python demo.py
 ```
 
-Open http://127.0.0.1:7860 and choose **Object Generation** or **Scene Generation**. The usage counters in the screenshot count successful generations on the hosted Space and appear only there.
+Open http://127.0.0.1:7860 and upload a reference image or choose a bundled example.
+
+- **Object Generation** produces four rendered views and a downloadable Gaussian point cloud. Select **Extract mesh** to preview and download a 2K textured mesh as GLB or OBJ ZIP.
+- **Scene Generation** produces a video of the reconstructed scene, keyframe previews, and a downloadable Gaussian point cloud.
+
+You can also start directly in Object mode with `python object_demo.py` (port 7863) or Scene mode with `python scene_demo.py` (port 7860). The counters shown in the screenshot track successful generations on the hosted Space.
 
 ![Object Generation in the hosted DiffusionGS demo, with four rendered views](img/demos/online_demos.png)
 
-### 2.1 Object Generation
+### 2.2. Inference Demo
 
-Generate a 3D object from a single reference image, with rendered views, a Gaussian point cloud, and optional textured mesh extraction. The Gradio demo lets you upload an image or try a bundled example, preview the result, and download the point cloud or 2K textured mesh as GLB / OBJ ZIP.
+Both command-line scripts use a bundled example by default. Pass `--image path/to/image.png` to use your own reference image.
 
-To open the demo in Object mode, run
-
-```sh
-python object_demo.py
-```
-
-Open http://127.0.0.1:7863 in your browser.
-
-Command-line inference:
+**Object Generation** saves four rendered views, a Gaussian point cloud, and a textured mesh in `outputs/object_infer/`.
 
 ```sh
 python object_infer.py
 ```
 
-### 2.2 Scene Generation
-
-Generate a 3D scene from a single reference image and render a video of the reconstructed scene. The Gradio demo includes example images, previews of the generated views and video, and point-cloud downloads.
-
-To open the demo in Scene mode, run
-
-```sh
-python scene_demo.py
-```
-
-Open http://127.0.0.1:7860 in your browser.
-
-Command-line inference:
+**Scene Generation** saves the rendered views, a Gaussian point cloud, camera parameters, and a 10-second video in `outputs/scene_infer/`.
 
 ```sh
 python scene_infer.py
@@ -219,7 +206,7 @@ python scene_infer.py
 
 ## 3. Data Preparation
 
-### 3.1 Scene-level Dataset
+### 3.1. Scene-level Dataset
 
 Download the RealEstate10K **`.torch` chunks** following [pixelSplat's dataset instructions](https://github.com/dcharatan/pixelsplat#acquiring-datasets). Place them under `YOUR_RAW_DATAPATH/train/` and `YOUR_RAW_DATAPATH/test/`. This converter expects encoded images and cameras in those chunks; the original RealEstate10K camera annotation files alone are insufficient.
 Run the following command to preprocess the data into our format.
@@ -228,7 +215,7 @@ python process_data.py --base_path YOUR_RAW_DATAPATH --output_dir YOUR_PROCESSED
 python process_data.py --base_path YOUR_RAW_DATAPATH --output_dir YOUR_PROCESSED_DATAPATH --mode test
 ```
 
-### 3.2 Object-level Dataset
+### 3.2. Object-level Dataset
 
 We retrained our model using only the Objaverse dataset, which differs from the approaches adopted by Adobe. Additionally, we provide a dataloader that allows you to leverage the open-source G-Objaverse to train object models from scratch.
 

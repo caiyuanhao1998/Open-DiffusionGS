@@ -1,7 +1,8 @@
 torch==2.9.1
 setuptools==80.9.0
 torchvision==0.24.1
-spaces==0.51.3
+# Hugging Face pins the exact Spaces SDK in the ZeroGPU build command.
+spaces>=0.51.3
 gradio==5.50.0
 huggingface_hub>=0.33.5,<1
 numpy==1.26.4

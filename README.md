@@ -179,24 +179,26 @@ python demo.py
 
 Open http://127.0.0.1:7860 and upload a reference image or choose a bundled example.
 
-- **Object Generation** produces four rendered views and a downloadable Gaussian point cloud. Select **Extract mesh** to preview and download a 2K textured mesh as GLB or OBJ ZIP.
-- **Scene Generation** produces a video of the reconstructed scene, keyframe previews, and a downloadable Gaussian point cloud.
+To open Object Generation or Scene Generation directly, run the corresponding command.
 
-You can also start directly in Object mode with `python object_demo.py` (port 7863) or Scene mode with `python scene_demo.py` (port 7860). The counters shown in the screenshot track successful generations on the hosted Space.
+```sh
+python object_demo.py  # http://127.0.0.1:7863
+python scene_demo.py   # http://127.0.0.1:7860
+```
 
 ![Object Generation in the hosted DiffusionGS demo, with four rendered views](img/demos/online_demos.png)
 
 ### 2.2. Inference Demo
 
-Both command-line scripts use a bundled example by default. Pass `--image path/to/image.png` to use your own reference image.
+Use the bundled examples or pass your own image with `--image path/to/image.png`.
 
-**Object Generation** saves four rendered views, a Gaussian point cloud, and a textured mesh in `outputs/object_infer/`.
+`outputs/object_infer/` contains four views, a point cloud, and a textured mesh.
 
 ```sh
 python object_infer.py
 ```
 
-**Scene Generation** saves the rendered views, a Gaussian point cloud, camera parameters, and a 10-second video in `outputs/scene_infer/`.
+`outputs/scene_infer/` contains views, a point cloud, camera data, and a 10-second video.
 
 ```sh
 python scene_infer.py

@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageOps
 import plotly.graph_objects as go
 
-from demo_ui import ASSET_DIRECTORY, mesh_preview_html
+from demo_ui import ASSET_DIRECTORY, demo_page, launch_local, local_parser, mesh_preview_html
 
 
 EXAMPLE_DIRECTORY = Path(__file__).parent / "extra_files/test_cases"
@@ -269,15 +269,22 @@ def render_object(service, resume_result=None):
 
 
 def build_demo(model_dir="CaiYuanhao/DiffusionGS", output_dir="outputs/object_demo", device="cuda:0", *,
-               service=None, resume_result=None):
-    from demo import build_local_demo
-    return build_local_demo(model_dir, device=device, object_dir=output_dir, object_service=service,
-                            resume_result=resume_result)
+               service=None, resume_result=None, cache_dir=None):
+    if service is None:
+        service = ObjectDemo(model_dir, output_dir, device, cache_dir=cache_dir)
+    with demo_page(mesh=True, mode_title="Object Generation") as demo:
+        render_object(service, resume_result)
+    return demo.queue(max_size=8, default_concurrency_limit=1)
 
 
 def main():
-    from demo import main as launch
-    launch(initial_mode="object", default_port=7863)
+    parser = local_parser(__doc__, 7863)
+    parser.add_argument("--output-dir", "--object-output-dir", type=Path, default="outputs/object_demo")
+    parser.add_argument("--resume-result", help="Restore a saved object from the object output directory")
+    args = parser.parse_args()
+    demo = build_demo(args.model_dir, args.output_dir, args.device, cache_dir=args.cache_dir,
+                      resume_result=args.resume_result)
+    launch_local(demo, args, args.output_dir)
 
 
 if __name__ == "__main__":

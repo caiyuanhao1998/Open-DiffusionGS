@@ -16,8 +16,8 @@
     border-bottom: 1px solid var(--border-color-primary);
 }
 .dgs-header .dgs-title { min-width: 0; }
-.dgs-title .html-container, .dgs-badges .html-container, .dgs-mobile-jump .html-container,
-#dgs-mode-label .html-container, .success-counts .html-container { padding: 0; }
+.dgs-title .html-container, .dgs-badges .html-container, .dgs-mode-heading .html-container,
+.dgs-mobile-jump .html-container, #dgs-mode-label .html-container, .success-counts .html-container { padding: 0; }
 .dgs-title h1 {
     margin: 0;
     padding-inline-start: 9px;
@@ -57,6 +57,7 @@
 .dark .success-counts dt { color: #cbd5e1; }
 .dark .success-counts dd { color: #a5b7ff; }
 
+.dgs-mode-heading h2 { margin: 0; font-size: 1rem; line-height: 1.3; }
 #dgs-mode-picker {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

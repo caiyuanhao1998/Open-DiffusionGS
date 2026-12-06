@@ -116,7 +116,7 @@ class ColoredMeshTests(unittest.TestCase):
         with patch("diffusionGS.utils.mesh_preview.export_colored_mesh", side_effect=cpu_export):
             result = service.extract_mesh(str(self.root))
             service.extract_mesh(str(self.root))
-        self.assertEqual(calls, [str(self.root)])
+        self.assertEqual(calls, [str(self.root.resolve())])
         self.assertTrue(Path(result[0]).is_file())
         self.assertTrue(zipfile.is_zipfile(result[1]))
 

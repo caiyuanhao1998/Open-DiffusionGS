@@ -1,5 +1,7 @@
-"""Shared presentation for the Object and Scene Gradio demos."""
+"""Shared presentation and local launch options for the Gradio demos."""
+import argparse
 from base64 import b64encode
+from contextlib import contextmanager
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
@@ -54,6 +56,36 @@ def demo_header(usage=None):
         if usage is not None:
             usage.render_header()
         gr.HTML(f'<nav aria-label="Project resources">{"".join(badges)}</nav>', elem_classes="dgs-badges")
+
+
+@contextmanager
+def demo_page(*, mesh, mode_title=None, usage=None):
+    styles = [STYLESHEET]
+    if mesh:
+        styles.append(ASSET_DIRECTORY / "viewer.css")
+    with gr.Blocks(title=TITLE, theme=demo_theme(), css_paths=styles,
+                   head=viewer_head() if mesh else None) as page:
+        demo_header(usage)
+        if mode_title:
+            gr.HTML(f"<h2>{escape(mode_title)}</h2>", elem_classes="dgs-mode-heading")
+        yield page
+
+
+def local_parser(description, default_port):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--model-dir", default="CaiYuanhao/DiffusionGS",
+                        help="Hugging Face model repository or local checkpoint directory")
+    parser.add_argument("--cache-dir", help="Hugging Face checkpoint cache")
+    parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--server-name", default="127.0.0.1")
+    parser.add_argument("--server-port", type=int, default=default_port)
+    parser.add_argument("--share", action="store_true")
+    return parser
+
+
+def launch_local(demo, args, *output_dirs):
+    demo.launch(server_name=args.server_name, server_port=args.server_port, share=args.share,
+                show_error=True, allowed_paths=[str(path.resolve()) for path in output_dirs])
 
 
 def _file_url(path):

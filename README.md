@@ -181,7 +181,7 @@ python demo.py
 
 Open http://127.0.0.1:7860 and upload a reference image or choose a bundled example.
 
-To start directly in Object Generation or Scene Generation mode, run one of these commands.
+To run a single mode, use its command below. For local weights, add `--model-dir path/to/model`.
 
 ```sh
 python object_demo.py

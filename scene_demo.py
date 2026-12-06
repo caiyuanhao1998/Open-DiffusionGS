@@ -11,10 +11,12 @@ import gradio as gr
 from PIL import Image
 
 from camera_trajectories import TRAJECTORY_PRESETS, build_trajectory, trajectory_figure
+from demo_ui import demo_page, launch_local, local_parser
 
 
 EXAMPLE_IMAGE = Path(__file__).parent / "extra_files/test_cases/scene_room.png"
 EXAMPLE_DIRECTORY = Path(__file__).parent / "extra_files/scene_examples"
+SCENE_RESOLUTIONS = (256, 512)
 SCENE_EXAMPLES = [
     ("Living room", EXAMPLE_IMAGE),
     ("RealEstate10K open kitchen", EXAMPLE_DIRECTORY / "re10k_0bf152ef84195293.png"),
@@ -157,13 +159,13 @@ class SceneDemo:
                     str(camera_path), trajectory_figure(trajectory), status)
 
 
-def render_scene(service, *, concurrency_id=None):
+def render_scene(service, *, concurrency_id=None, resolutions=SCENE_RESOLUTIONS):
     with gr.Row(elem_classes="dgs-workspace", elem_id="scene-workspace"):
         with gr.Column(elem_id="scene-controls", elem_classes="dgs-pane"):
             with gr.Row(elem_id="scene-inputs"):
                 image = gr.Image(value=str(EXAMPLE_IMAGE), type="pil", image_mode="RGB",
                                  label="Scene image", height="var(--dgs-scene-input-height)", elem_id="scene-input")
-                plot = gr.Plot(value=preview_trajectory("Spiral forward", 1, 15, 60, 10, 256, 24),
+                plot = gr.Plot(value=preview_trajectory("Spiral forward", 1, 15, 60, 10, resolutions[0], 24),
                                label="Camera path", elem_id="scene-path")
                 gr.Examples(
                     examples=[[str(path)] for _, path in SCENE_EXAMPLES],
@@ -181,7 +183,7 @@ def render_scene(service, *, concurrency_id=None):
                                             label="Translation scale", min_width=0)
                     rotation = gr.Number(value=15, minimum=0, maximum=45, step=1,
                                          label="Rotation (°)", min_width=0)
-                    resolution = gr.Dropdown([256, 512], value=256, label="Resolution", min_width=0)
+                    resolution = gr.Dropdown(list(resolutions), value=resolutions[0], label="Resolution", min_width=0)
                     duration = gr.Dropdown(list(range(2, 21, 2)), value=10, label="Video duration (s)", min_width=0)
                     # Keep these defaults and inputs available to existing Gradio API clients.
                     fov = gr.Slider(30, 90, value=60, step=1, label="Horizontal field of view (°)", visible=False)
@@ -225,14 +227,24 @@ def render_scene(service, *, concurrency_id=None):
 
 def build_demo(model_dir="CaiYuanhao/DiffusionGS", cache_dir=None,
                output_dir="outputs/scene_demo", device="cuda:0", *, service=None):
-    from demo import build_local_demo
-    return build_local_demo(model_dir, device=device, cache_dir=cache_dir, scene_dir=output_dir,
-                            initial_mode="scene", scene_service=service)
+    resolutions = SCENE_RESOLUTIONS
+    if service is None:
+        service = SceneDemo(model_dir, cache_dir, output_dir, device)
+        directory = Path(model_dir)
+        if directory.is_dir():
+            installed = [r for r in resolutions if (directory / f"scene_ckpt_{r}.ckpt").is_file()]
+            resolutions = installed or resolutions
+    with demo_page(mesh=False, mode_title="Scene Generation") as demo:
+        render_scene(service, resolutions=resolutions)
+    return demo.queue(max_size=8, default_concurrency_limit=1)
 
 
 def main():
-    from demo import main as launch
-    launch(initial_mode="scene")
+    parser = local_parser(__doc__, 7860)
+    parser.add_argument("--output-dir", "--scene-output-dir", type=Path, default="outputs/scene_demo")
+    args = parser.parse_args()
+    demo = build_demo(args.model_dir, args.cache_dir, args.output_dir, args.device)
+    launch_local(demo, args, args.output_dir)
 
 
 if __name__ == "__main__":

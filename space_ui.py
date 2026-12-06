@@ -1,16 +1,14 @@
 """Object and Scene generation on the same Gradio page."""
 import gradio as gr
 
-from demo_ui import ASSET_DIRECTORY, STYLESHEET, TITLE, demo_header, demo_theme, viewer_head
+from demo_ui import demo_page
 from object_demo import render_object
 from scene_demo import render_scene
 
 
 def build_space_demo(object_service, scene_service, usage=None, *, initial_mode="object",
                      resume_result=None, scene_concurrency_id=None):
-    with gr.Blocks(title=TITLE, theme=demo_theme(), head=viewer_head(),
-                   css_paths=[STYLESHEET, ASSET_DIRECTORY / "viewer.css"]) as demo:
-        demo_header(usage)
+    with demo_page(mesh=True, usage=usage) as demo:
         with gr.Column(elem_id="dgs-mode-picker"):
             gr.HTML('<span>Select a mode:</span>', elem_id="dgs-mode-label")
             with gr.Tabs(selected=initial_mode, elem_id="dgs-modes"):

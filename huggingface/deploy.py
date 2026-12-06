@@ -19,7 +19,7 @@ def deploy(wheel):
     object_files = [(path, ROOT / path) for directory in ("diffusionGS", "extra_files")
                     for path in tracked_files(directory) if path]
     object_files += [(name, ROOT / name) for name in
-                     ("object_demo.py", "scene_demo.py", "camera_trajectories.py")]
+                     ("object_demo.py", "scene_demo.py", "demo_ui.py", "camera_trajectories.py")]
     object_files += [(name, ROOT / "huggingface/object" / name) for name in
                      ("README.md", "space_app.py", "space_success_stats.py", "requirements.txt", "packages.txt")]
     object_files += [(f"wheels/{wheel.name}", wheel),

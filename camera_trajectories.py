@@ -202,7 +202,7 @@ def trajectory_figure(trajectory):
     axes = [dict(title=label, range=[float(center - radius), float(center + radius)])
             for center, label in zip(midpoint, ["X (right)", "Z (forward)", "−Y (up)"])]
     fig.update_layout(
-        title=trajectory.preset, height=460,
+        title=trajectory.preset, height=320,
         margin=dict(l=0, r=0, t=40, b=0),
         scene=dict(xaxis=axes[0], yaxis=axes[1], zaxis=axes[2], aspectmode="cube",
                    camera=dict(eye=dict(x=1.6, y=-1.8, z=1.2))),

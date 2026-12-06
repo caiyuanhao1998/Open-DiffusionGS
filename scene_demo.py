@@ -12,6 +12,7 @@ import gradio as gr
 from PIL import Image
 
 from camera_trajectories import TRAJECTORY_PRESETS, build_trajectory, trajectory_figure
+from demo_ui import STYLESHEET, demo_header, demo_theme
 
 
 EXAMPLE_IMAGE = Path(__file__).parent / "extra_files/test_cases/scene_room.png"
@@ -161,59 +162,64 @@ class SceneDemo:
 def build_demo(model_dir="CaiYuanhao/DiffusionGS", cache_dir=None,
                output_dir="outputs/scene_demo", device="cuda:0", *, service=None, usage=None):
     service = service if service is not None else SceneDemo(model_dir, cache_dir, output_dir, device)
-    with gr.Blocks(title="DiffusionGS · Scene Generation", theme=gr.themes.Soft()) as demo:
-        if usage is not None:
-            usage.render_header("DiffusionGS · Scene Generation · ICCV 2025")
-        else:
-            gr.Markdown("# DiffusionGS · Scene Generation · ICCV 2025")
-        gr.Markdown("Turn a scene image into a 3D Gaussian scene and a camera-controlled video.")
-        with gr.Row():
-            with gr.Column(scale=1):
+    with gr.Blocks(title="DiffusionGS · Scene Generation", theme=demo_theme(), css_paths=STYLESHEET) as demo:
+        demo_header("Scene Generation", "Reconstruct a 3D scene and render a video along your camera path.", usage)
+        with gr.Row(elem_classes="dgs-workspace"):
+            with gr.Column(elem_id="scene-controls", elem_classes="dgs-pane"):
                 image = gr.Image(value=str(EXAMPLE_IMAGE), type="pil", image_mode="RGB",
-                                 label="1 · Scene image", height=280, elem_id="scene-input")
-                gr.Markdown("Images are center cropped to square. Keep the scene background.")
+                                 label="Scene image", height="clamp(148px, 24vh, 210px)", elem_id="scene-input")
                 gr.Examples(
                     examples=[[str(path)] for _, path in SCENE_EXAMPLES],
                     inputs=[image], examples_per_page=len(SCENE_EXAMPLES),
-                    label="Scene examples · click to select", cache_examples=False,
+                    label="Examples", cache_examples=False,
                     api_name=False, elem_id="scene-examples",
                 )
-                preset = gr.Dropdown(list(TRAJECTORY_PRESETS), value="Spiral forward",
-                                     label="2 · Camera trajectory")
-                translation = gr.Slider(0, 2, value=1, step=0.05, label="Translation scale")
-                rotation = gr.Slider(0, 45, value=15, step=1, label="Rotation (degrees)")
-                fov = gr.Slider(30, 90, value=60, step=1, label="Horizontal field of view (degrees)")
-                gr.Markdown("The default spiral makes three small circles while moving forward. "
-                            "Translation scale controls camera travel; rotation controls pan, tilt, "
-                            "orbit and curved paths. Small motions usually give better scene coverage.")
-                with gr.Accordion("Generation settings", open=True):
-                    resolution = gr.Radio([256, 512], value=256, label="Resolution")
-                    steps = gr.Slider(10, 100, value=30, step=1, label="Diffusion steps")
-                    seed = gr.Number(value=62, precision=0, minimum=0,
-                                     maximum=2**32 - 1, label="Seed")
-                    duration = gr.Slider(2, 20, value=10, step=2, label="Video duration (seconds)")
-                    fps = gr.Slider(8, 30, value=24, step=1, label="Video FPS")
-                    gr.Markdown("Default: 5 seconds forward + 5 seconds backward. "
-                                "The return trip replays the rendered frames in reverse.")
-                generate = gr.Button("Generate scene & video", variant="primary")
-            with gr.Column(scale=2):
-                plot = gr.Plot(value=preview_trajectory("Spiral forward", 1, 15, 60, 10, 256, 24),
-                               label="Camera trajectory · drag to rotate / scroll to zoom")
-                gr.Markdown("**Pink:** input camera · **Gold:** three generated keyframes · "
-                            "**Green arrows:** travel direction. Camera pyramids and arrows show viewing direction. "
-                            "The preview shows the forward path; the return trip retraces it in reverse.")
-                preview = gr.Button("Preview trajectory")
-                video = gr.Video(label="3 · Generated scene video", format="mp4")
-                status = gr.Markdown("Choose an image and a camera path, then generate.")
-                gallery = gr.Gallery(label="Generated keyframe views", columns=4, height=230)
-                with gr.Row():
+                with gr.Row(elem_classes="dgs-preset"):
+                    preset = gr.Dropdown(list(TRAJECTORY_PRESETS), value="Spiral forward",
+                                         label="Camera trajectory", scale=4, min_width=145)
+                    preview = gr.Button("Preview path", size="sm", scale=1, min_width=76)
+                with gr.Accordion("Advanced settings", open=False):
+                    with gr.Row():
+                        translation = gr.Slider(0, 2, value=1, step=0.05, label="Translation scale")
+                        rotation = gr.Slider(0, 45, value=15, step=1, label="Rotation (°)")
+                    with gr.Row():
+                        fov = gr.Slider(30, 90, value=60, step=1, label="Horizontal field of view (°)")
+                        resolution = gr.Radio([256, 512], value=256, label="Resolution")
+                    with gr.Row():
+                        steps = gr.Slider(10, 100, value=30, step=1, label="Diffusion steps")
+                        seed = gr.Number(value=62, precision=0, minimum=0, maximum=2**32 - 1, label="Seed")
+                    with gr.Row():
+                        duration = gr.Slider(2, 20, value=10, step=2, label="Video duration (s)")
+                        fps = gr.Slider(8, 30, value=24, step=1, label="Frames per second")
+                with gr.Row(elem_classes="dgs-actions"):
+                    generate = gr.Button("Generate scene & video", variant="primary")
+                    gr.HTML('<a href="#scene-results">Results ↓</a>', elem_classes="dgs-mobile-jump")
+            with gr.Column(elem_id="scene-results", elem_classes="dgs-pane"):
+                with gr.Tabs(selected="path", elem_classes="dgs-tabs") as result_tabs:
+                    with gr.Tab("Camera path", id="path"):
+                        plot = gr.Plot(value=preview_trajectory("Spiral forward", 1, 15, 60, 10, 256, 24),
+                                       label="Camera trajectory", show_label=False, elem_classes="dgs-plot")
+                        gr.Markdown("Pink is the input camera, gold marks keyframes, and green shows travel direction.",
+                                    elem_classes="dgs-note")
+                    with gr.Tab("Video", id="video"):
+                        video = gr.Video(label="Generated scene video", show_label=False, format="mp4",
+                                         height=310, interactive=False)
+                    with gr.Tab("Keyframes", id="keyframes"):
+                        gallery = gr.Gallery(label="Generated keyframe views", show_label=False, columns=2,
+                                             rows=2, height=310, object_fit="contain", interactive=False)
+                with gr.Row(elem_classes="dgs-actions"):
                     ply = gr.DownloadButton("Download point cloud (.ply)",
-                                            variant="primary", interactive=False)
-                    camera_file = gr.File(label="Download camera trajectory (.json)")
-                gr.Markdown("The point cloud download becomes available after generation.")
+                                            size="sm", interactive=False)
+                    camera_file = gr.DownloadButton("Download cameras (.json)", size="sm", interactive=False)
+                with gr.Row(elem_classes="dgs-status-row"):
+                    status = gr.Markdown("The video follows the camera path forward, then plays it in reverse.",
+                                         elem_classes="dgs-note")
+                    gr.HTML('<a href="#scene-controls">Input ↑</a>', elem_classes="dgs-mobile-jump")
         camera_inputs = [preset, translation, rotation, fov, duration, resolution, fps]
         preview.click(preview_trajectory, camera_inputs, plot,
-                      api_name="preview_trajectory", queue=False)
+                      api_name="preview_trajectory", queue=False).success(
+            lambda: gr.update(selected="path"), outputs=result_tabs, queue=False, api_name=False,
+        )
         for control in camera_inputs:
             control.change(preview_trajectory, camera_inputs, plot, queue=False, api_name=False)
         generation = generate.click(
@@ -222,8 +228,10 @@ def build_demo(model_dir="CaiYuanhao/DiffusionGS", cache_dir=None,
             [video, gallery, ply, camera_file, plot, status],
             api_name="generate_scene", concurrency_limit=1,
         )
-        generation.success(lambda: gr.update(interactive=True), outputs=ply,
-                           queue=False, api_name=False)
+        generation.success(
+            lambda: (gr.update(interactive=True), gr.update(interactive=True), gr.update(selected="video")),
+            outputs=[ply, camera_file, result_tabs], queue=False, api_name=False,
+        )
         if usage is not None:
             usage.bind(demo, generation)
     return demo.queue(max_size=8, default_concurrency_limit=1)

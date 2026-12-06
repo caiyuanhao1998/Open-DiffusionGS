@@ -1,6 +1,6 @@
 /* Keep the Gradio output and its progress overlay full-sized even when empty/pending. */
-#object-mesh-preview { min-height: 450px; }
-#object-mesh-preview > .wrap { inset: 0; height: 100%; min-height: 450px; max-height: none; background: rgba(255,255,255,.96); border: 1px solid #e7ebef; border-radius: 10px; }
+#object-mesh-preview { --mesh-height: clamp(270px, 45vh, 450px); min-height: var(--mesh-height); }
+#object-mesh-preview > .wrap { inset: 0; height: 100%; min-height: var(--mesh-height); max-height: none; background: rgba(255,255,255,.96); border: 1px solid #e7ebef; border-radius: 10px; }
 #object-mesh-preview .progress-level { gap: 8px; }
 #object-mesh-preview .progress-level-inner { max-width: calc(100% - 48px); white-space: normal; text-align: center; font-family: inherit; font-size: 14px; }
 #object-mesh-preview .progress-bar-wrap { width: 70%; max-width: 480px; height: 10px; min-height: 10px; border: 0; border-radius: 5px; overflow: hidden; background: #e7edf3; }
@@ -11,7 +11,7 @@
 #object-mesh-preview > .wrap:not(.hide):not(:has(.progress-level, .error))::after { content: ""; width: 70%; max-width: 480px; height: 10px; border-radius: 5px; background: #e7edf3; }
 /* The preview owns the extraction progress; keep the status message readable. */
 #object-mesh-status > .wrap { display: none; }
-.object-mesh-preview { position: relative; height: 450px; min-width: 0; overflow: hidden; border: 1px solid #e7ebef; border-radius: 10px; background: #fff; color: #222a35; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.object-mesh-preview { position: relative; height: var(--mesh-height, 450px); min-width: 0; overflow: hidden; border: 1px solid #e7ebef; border-radius: 10px; background: #fff; color: #222a35; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .object-mesh-preview model-viewer { display: block; width: 100%; height: 100%; background: #fff; --poster-color: #fff; }
 .object-mesh-preview .mesh-status { margin: 0; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); color: #657387; text-align: center; background: rgba(255,255,255,.94); padding: 12px; pointer-events: none; }
 .object-mesh-preview [hidden] { display: none !important; }

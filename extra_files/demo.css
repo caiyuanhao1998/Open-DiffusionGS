@@ -125,12 +125,12 @@
     gap: 5px;
 }
 #object-examples > .gallery { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-#scene-examples { display: flex; flex-direction: column; justify-content: space-between; container-type: inline-size; }
+#scene-examples { display: grid; container-type: inline-size; }
+#scene-examples > .label { display: none; }
 #scene-examples > .gallery {
-    flex: none;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    /* Subtract both 5px gaps so each example has a square frame at normal height. */
-    grid-template-rows: calc((100cqw - 10px) / var(--scene-gallery-ratio, 3));
+    /* Fill the camera controls' height, with a square minimum on regular screens. */
+    grid-template-rows: minmax(calc((100cqw - 10px) / var(--scene-gallery-ratio, 3)), 1fr);
 }
 :is(#object-examples, #scene-examples) .gallery-item {
     width: 100%;

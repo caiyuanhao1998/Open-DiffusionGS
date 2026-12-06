@@ -174,6 +174,8 @@
 .dgs-mobile-jump { display: none !important; }
 
 @media (min-width: 721px) {
+    /* The preview already reports generation progress. */
+    #object-status:has(#object-generation-status .pending) { display: none; }
     /* The Scene controls set the row height. Both result tabs fill the space above the downloads. */
     #scene-results { contain: size; --dgs-result-height: 100%; }
     #scene-results :is(.dgs-tabs, .tabitem) { flex: 1 1 0; min-height: 0; }
@@ -212,6 +214,8 @@
     .dgs-badges nav { gap: 4px; }
     .dgs-workspace .dgs-pane { padding: 9px; gap: 7px; }
     :is(.dgs-actions, .dgs-status-row):has(.dgs-mobile-jump) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    #object-status:has(#object-generation-status .pending) > .dgs-note { display: none; }
+    #object-status .dgs-mobile-jump a { display: block; }
     .dgs-mobile-jump { display: block !important; min-width: 0 !important; align-self: center; }
     .dgs-mobile-jump a { padding: 6px; color: var(--link-text-color); font-size: .82rem; }
     .dgs-pane { scroll-margin-top: 8px; }

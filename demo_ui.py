@@ -46,9 +46,7 @@ def demo_header(usage=None):
         badges.append(f'<a class="resource-{kind}" href="{url}" aria-label="{label}" title="{label}" '
                       f'target="_blank" rel="noopener noreferrer">{badge}</a>')
     with gr.Row(elem_classes="dgs-header"):
-        gr.HTML(
-            f'<header><h1>{TITLE}</h1><nav aria-label="Project resources">{"".join(badges)}</nav></header>',
-            elem_classes="dgs-title",
-        )
+        gr.HTML(f'<h1>{TITLE}</h1>', elem_classes="dgs-title")
         if usage is not None:
             usage.render_header()
+        gr.HTML(f'<nav aria-label="Project resources">{"".join(badges)}</nav>', elem_classes="dgs-badges")

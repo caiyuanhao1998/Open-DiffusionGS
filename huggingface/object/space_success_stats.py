@@ -209,10 +209,9 @@ def success_badges(data, channels, *, now=None):
         recent = f"{sum(total or 0 for _, _, _, total in periods):,}"
         today = f"{sum(counts.get(channel, 0) for channel in channels):,}"
     return (
-        f'<div class="inference-counts" aria-label="Successful inferences" title="Successful inferences · {TIMEZONE}">'
-        '<span class="inference-label">Inference</span>'
-        f'<dl><div><dt>Last 30 days</dt><dd><strong>{recent}</strong></dd></div>'
-        f'<div><dt>Today</dt><dd><strong>{today}</strong></dd></div></dl></div>'
+        f'<dl aria-label="Successful generations" title="Successful generations · {TIMEZONE}">'
+        f'<div><dt>Last 30 days</dt><dd>{recent}</dd></div>'
+        f'<div><dt>Today</dt><dd>{today}</dd></div></dl>'
     )
 
 

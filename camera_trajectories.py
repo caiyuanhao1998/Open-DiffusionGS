@@ -199,13 +199,24 @@ def trajectory_figure(trajectory):
     radius = max(float(np.ptp(bounds, axis=0).max()), 0.2) * 0.7
     # Equal axis ranges keep straight paths and pure-rotation frusta fully in
     # view; Plotly's data aspect ratio can clip a long, nearly flat trajectory.
-    axes = [dict(title=label, range=[float(center - radius), float(center + radius)])
-            for center, label in zip(midpoint, ["X (right)", "Z (forward)", "−Y (up)"])]
+    axes = [dict(title="", range=[float(center - radius), float(center + radius)],
+                 nticks=3, tickfont=dict(size=10)) for center in midpoint]
+    # Anchor the labels to the cube edges. Plotly places its default 3D axis
+    # titles outside the canvas on the narrow side-by-side preview.
+    labels = []
+    for title, edge, dx, dy in (
+        ("X (right)", (0, -1, -1), -13, -45),
+        ("Z (forward)", (1, 0, -1), 10, -45),
+        ("−Y (up)", (-1, -1, 0), -7, 6),
+    ):
+        x, y, z = midpoint + radius * np.asarray(edge)
+        labels.append(dict(x=x, y=y, z=z, text=title, showarrow=False, xanchor="center", yanchor="middle",
+                           xshift=dx, yshift=dy, font=dict(size=10), captureevents=False))
     fig.update_layout(
         autosize=True, showlegend=False,
-        margin=dict(l=0, r=0, t=12, b=0),
-        scene=dict(xaxis=axes[0], yaxis=axes[1], zaxis=axes[2], aspectmode="cube",
-                   camera=dict(eye=dict(x=1.6, y=-1.8, z=1.2))),
+        margin=dict(l=2, r=2, t=6, b=16),
+        scene=dict(xaxis=axes[0], yaxis=axes[1], zaxis=axes[2], aspectmode="cube", annotations=labels,
+                   camera=dict(eye=dict(x=1.95, y=-2.18, z=1.44), center=dict(x=-0.09, y=-0.09, z=-0.15))),
         uirevision="camera-preview",
     )
     return fig

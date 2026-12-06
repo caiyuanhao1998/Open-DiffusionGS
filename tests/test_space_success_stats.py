@@ -105,8 +105,8 @@ class CountersTest(unittest.TestCase):
         self.assertEqual(rows, [["2026-11-11", 18], ["2026-11-10", 6]])
         badges = success_badges(data, "retinexformer", now=when)
         self.assertIn("Last 30 days", badges)
-        self.assertIn(">24</strong>", badges)
-        self.assertIn(">18</strong>", badges)
+        self.assertIn(">24</dd>", badges)
+        self.assertIn(">18</dd>", badges)
 
     def test_rolling_window_includes_exactly_30_local_dates(self):
         data = state()
@@ -145,19 +145,19 @@ class CountersTest(unittest.TestCase):
         }
         when = datetime(2026, 12, 6, 7, 59, tzinfo=timezone.utc)
         badges = success_badges(data, channels, now=when)
-        self.assertIn(">9</strong>", badges)
-        self.assertIn(">5</strong>", badges)
-        self.assertEqual(success_badges(None, channels, now=when).count(">—</strong>"), 2)
+        self.assertIn(">9</dd>", badges)
+        self.assertIn(">5</dd>", badges)
+        self.assertEqual(success_badges(None, channels, now=when).count(">—</dd>"), 2)
 
     def test_measured_zero_is_distinct_from_untracked_history(self):
         data = state()
         when = datetime(2026, 11, 11, 20, tzinfo=timezone.utc)
         badges = success_badges(data, "retinexformer", now=when)
-        self.assertIn(">—</strong>", badges)
+        self.assertIn(">—</dd>", badges)
         data["started_at"]["retinexformer"] = "2026-11-11T12:00:00+00:00"
         badges = success_badges(data, "retinexformer", now=when)
-        self.assertNotIn(">—</strong>", badges)
-        self.assertEqual(badges.count(">0</strong>"), 2)
+        self.assertNotIn(">—</dd>", badges)
+        self.assertEqual(badges.count(">0</dd>"), 2)
 
     def test_new_process_recovers_persisted_counts(self):
         store = MemoryStore()

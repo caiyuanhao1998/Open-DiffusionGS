@@ -17,7 +17,7 @@ from diffusionGS.utils.mesh_viewer import ASSET_DIRECTORY, mesh_preview_html, vi
 
 EXAMPLE_DIRECTORY = Path(__file__).parent / "extra_files/test_cases"
 OBJECT_EXAMPLES = [EXAMPLE_DIRECTORY / name for name in (
-    "dp.png", "avocado.png", "doctor.png", "jige.png", "link.png", "monster.png", "popmart.png",
+    "dp.png", "doctor.png", "jige.png", "link.png", "monster.png", "popmart.png",
 )]
 
 
@@ -211,8 +211,10 @@ def render_object(service, resume_result=None):
                         cache_examples=False, api_name=False, elem_id="object-examples")
             with gr.Accordion("Advanced settings", open=True, elem_id="object-advanced"):
                 with gr.Row():
-                    seed = gr.Number(value=62, precision=0, minimum=0, maximum=2**32 - 1, label="Seed")
-                    ratio = gr.Slider(0.5, 1, value=0.825, step=0.005, label="Foreground ratio")
+                    seed = gr.Number(value=62, precision=0, minimum=0, maximum=2**32 - 1, label="Seed",
+                                     min_width=85)
+                    ratio = gr.Slider(0.5, 1, value=0.825, step=0.005, label="Foreground ratio",
+                                      scale=2, min_width=150)
                 force = gr.Checkbox(value=False, label="Remove background from transparent images too")
             with gr.Row(elem_classes="dgs-actions"):
                 generate = gr.Button("Generate object", variant="primary")
@@ -224,27 +226,29 @@ def render_object(service, resume_result=None):
                                        columns=2, rows=2, elem_id="object-views", object_fit="contain", interactive=False)
                     png = gr.DownloadButton("Download views (.png)",
                                             value=str(directory / "test.png") if restored else None,
-                                            size="sm", interactive=bool(restored))
+                                            size="sm", interactive=bool(restored), elem_classes="object-result-action")
                 with gr.Tab("Point cloud", id="cloud"):
                     cloud = gr.Plot(value=cloud_value, label="3D point cloud", show_label=False,
                                     elem_id="object-cloud")
                     ply = gr.DownloadButton("Download point cloud (.ply)",
                                             value=str(directory / "test.ply") if restored else None,
-                                            size="sm", interactive=bool(restored))
-                with gr.Tab("Mesh", id="mesh"):
+                                            size="sm", interactive=bool(restored), elem_classes="object-result-action")
+                with gr.Tab("Mesh", id="mesh", elem_id="object-mesh-tab"):
                     mesh_preview = gr.HTML(mesh_preview_html(restored[0] if restored else None),
                                            label="Exported mesh preview", elem_id="object-mesh-preview")
-                    with gr.Row(elem_classes="dgs-actions"):
-                        mesh_button = gr.Button("Extract mesh", size="sm", interactive=bool(restored))
+                    with gr.Row(elem_id="object-mesh-actions", elem_classes="dgs-actions"):
+                        mesh_button = gr.Button("Extract mesh", size="sm", interactive=bool(restored),
+                                                elem_classes="object-result-action")
                         glb = gr.DownloadButton("Download GLB", value=restored[2] if restored else None,
-                                                size="sm", interactive=bool(restored))
+                                                size="sm", interactive=bool(restored), elem_classes="object-result-action")
                         obj = gr.DownloadButton("Download OBJ ZIP", value=restored[1] if restored else None,
-                                                size="sm", interactive=bool(restored))
-                    mesh_status = gr.Markdown(restored[3] if restored else None,
-                                              elem_id="object-mesh-status", elem_classes="dgs-note")
-            with gr.Row(elem_classes="dgs-status-row"):
+                                                size="sm", interactive=bool(restored), elem_classes="object-result-action")
+            with gr.Row(elem_id="object-status", elem_classes="dgs-status-row"):
                 status = gr.Markdown("Previous object restored." if restored else
-                                     "Select Generate object to see the rendered views.", elem_classes="dgs-note")
+                                     "Select Generate object to see the rendered views.",
+                                     elem_id="object-generation-status", elem_classes="dgs-note")
+                mesh_status = gr.Markdown(restored[3] if restored else "Generate an object to enable mesh extraction.",
+                                          elem_id="object-mesh-status", elem_classes="dgs-note")
                 gr.HTML('<a href="#object-controls">Input ↑</a>', elem_classes="dgs-mobile-jump")
     generation = generate.click(
         service.generate, [image, seed, ratio, force],

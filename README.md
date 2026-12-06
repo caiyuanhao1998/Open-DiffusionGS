@@ -2,7 +2,7 @@
 <p align="center"> <img src="img/logo.png" width="200px"> </p>
 
 [![arXiv](https://img.shields.io/badge/arXiv-paper-B31B1B)](https://arxiv.org/abs/2411.14384)
-[![zhihu](https://img.shields.io/badge/zhihu-知乎解读-0084FF)](https://zhuanlan.zhihu.com/p/1962623398749372601)
+[![zhihu](https://img.shields.io/badge/zhihu-知乎解读-0084FF?logo=zhihu&logoColor=white)](https://zhuanlan.zhihu.com/p/1962623398749372601)
 [![Project](https://img.shields.io/badge/Project-page-2EA44F)](https://caiyuanhao1998.github.io/project/DiffusionGS/)
 [![Hugging Face](https://img.shields.io/badge/🤗%20Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/CaiYuanhao/DiffusionGS)
 [![Hugging Face](https://img.shields.io/badge/🤗%20Hugging%20Face-Model-yellow)](https://huggingface.co/CaiYuanhao/DiffusionGS)

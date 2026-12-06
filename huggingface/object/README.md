@@ -1,5 +1,5 @@
 ---
-title: DiffusionGS · ICCV 2025
+title: DiffusionGS
 emoji: 🧸
 colorFrom: indigo
 colorTo: purple

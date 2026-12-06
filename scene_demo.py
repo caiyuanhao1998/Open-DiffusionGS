@@ -167,29 +167,29 @@ def render_scene(service):
                                  label="Scene image", height="var(--dgs-scene-input-height)", elem_id="scene-input")
                 plot = gr.Plot(value=preview_trajectory("Spiral forward", 1, 15, 60, 10, 256, 24),
                                label="Camera path", elem_id="scene-path")
-            gr.Examples(
-                examples=[[str(path)] for _, path in SCENE_EXAMPLES],
-                inputs=[image], examples_per_page=len(SCENE_EXAMPLES),
-                label="Examples", cache_examples=False,
-                api_name=False, elem_id="scene-examples",
-            )
-            with gr.Row(elem_classes="dgs-preset"):
-                preset = gr.Dropdown(list(TRAJECTORY_PRESETS), value="Spiral forward",
-                                     label="Camera trajectory", scale=4, min_width=145)
-                preview = gr.Button("Preview path", size="sm", scale=1, min_width=76)
-            with gr.Accordion("Advanced settings", open=False):
-                with gr.Row():
-                    translation = gr.Slider(0, 2, value=1, step=0.05, label="Translation scale")
-                    rotation = gr.Slider(0, 45, value=15, step=1, label="Rotation (°)")
-                with gr.Row():
-                    fov = gr.Slider(30, 90, value=60, step=1, label="Horizontal field of view (°)")
-                    resolution = gr.Radio([256, 512], value=256, label="Resolution")
-                with gr.Row():
-                    steps = gr.Slider(10, 100, value=30, step=1, label="Diffusion steps")
-                    seed = gr.Number(value=62, precision=0, minimum=0, maximum=2**32 - 1, label="Seed")
-                with gr.Row():
-                    duration = gr.Slider(2, 20, value=10, step=2, label="Video duration (s)")
-                    fps = gr.Slider(8, 30, value=24, step=1, label="Frames per second")
+                gr.Examples(
+                    examples=[[str(path)] for _, path in SCENE_EXAMPLES],
+                    inputs=[image], examples_per_page=len(SCENE_EXAMPLES),
+                    label="Examples", cache_examples=False,
+                    api_name=False, elem_id="scene-examples",
+                )
+                with gr.Column(elem_id="scene-preset", min_width=0):
+                    preset = gr.Dropdown(list(TRAJECTORY_PRESETS), value="Spiral forward",
+                                         label="Camera trajectory", min_width=0)
+                    preview = gr.Button("Preview path", size="sm")
+            with gr.Accordion("Advanced settings", open=True, elem_id="scene-advanced"):
+                with gr.Row(elem_id="scene-settings-grid"):
+                    translation = gr.Number(value=1, minimum=0, maximum=2, step=0.05,
+                                            label="Translation scale", min_width=0)
+                    rotation = gr.Number(value=15, minimum=0, maximum=45, step=1,
+                                         label="Rotation (°)", min_width=0)
+                    resolution = gr.Dropdown([256, 512], value=256, label="Resolution", min_width=0)
+                    duration = gr.Dropdown(list(range(2, 21, 2)), value=10, label="Video duration (s)", min_width=0)
+                    # Keep these defaults and inputs available to existing Gradio API clients.
+                    fov = gr.Slider(30, 90, value=60, step=1, label="Horizontal field of view (°)", visible=False)
+                    steps = gr.Slider(10, 100, value=30, step=1, label="Diffusion steps", visible=False)
+                    seed = gr.Number(value=62, precision=0, minimum=0, maximum=2**32 - 1, label="Seed", visible=False)
+                    fps = gr.Slider(8, 30, value=24, step=1, label="Frames per second", visible=False)
             with gr.Row(elem_classes="dgs-actions"):
                 generate = gr.Button("Generate scene & video", variant="primary")
                 gr.HTML('<a href="#scene-results">Results ↓</a>', elem_classes="dgs-mobile-jump")

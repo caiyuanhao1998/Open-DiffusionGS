@@ -23,7 +23,7 @@ tags:
 
 Choose **Object Generation** or **Scene Generation**, then upload an image or select an example.
 
-- **Object Generation** produces four rendered views and a Gaussian point cloud. **Extract mesh** adds an interactive textured mesh with GLB and OBJ ZIP downloads. [Open Object Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS?mode=object)
-- **Scene Generation** reconstructs a scene and renders a video along the selected camera path. Download the point cloud and camera parameters after generation. [Open Scene Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS?mode=scene)
+- **Object Generation** produces four rendered views and a Gaussian point cloud. **Extract mesh** adds an interactive textured mesh with GLB and OBJ ZIP downloads. [Open Object Generation](https://huggingface.co/spaces/CaiYuanhao/DiffusionGS)
+- **Scene Generation** reconstructs a scene and renders a video along the selected camera path. Download the point cloud and camera parameters after generation.
 
 [GitHub](https://github.com/caiyuanhao1998/Open-DiffusionGS) · [Models](https://huggingface.co/CaiYuanhao/DiffusionGS) · [Paper](https://arxiv.org/abs/2411.14384)

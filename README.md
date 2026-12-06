@@ -179,30 +179,38 @@ python demo.py
 
 Open http://127.0.0.1:7860 and upload a reference image or choose a bundled example.
 
-To open Object Generation or Scene Generation directly, run the corresponding command.
+To start directly in Object Generation or Scene Generation mode, run one of these commands.
 
 ```sh
-python object_demo.py  # http://127.0.0.1:7863
-python scene_demo.py   # http://127.0.0.1:7860
+python object_demo.py
+python scene_demo.py
 ```
+
+Open <http://127.0.0.1:7863> to view the object demo or <http://127.0.0.1:7860> to view the scene demo.
 
 ![Object Generation in the hosted DiffusionGS demo, with four rendered views](img/demos/online_demos.png)
 
 ### 2.2. Inference Demo
 
-Use the bundled examples or pass your own image with `--image path/to/image.png`.
+For command-line inference on a single image, run one of the scripts below.
 
-`outputs/object_infer/` contains four views, a point cloud, and a textured mesh.
+**Object Generation**
 
 ```sh
 python object_infer.py
 ```
 
-`outputs/scene_infer/` contains views, a point cloud, camera data, and a 10-second video.
+Find the four views, point cloud, and textured mesh in `outputs/object_infer/`.
+
+**Scene Generation**
 
 ```sh
 python scene_infer.py
 ```
+
+Find the views, point cloud, camera data, and 10-second video in `outputs/scene_infer/`.
+
+Both scripts use a bundled image by default. To use your own, add `--image path/to/image.png`.
 
 &nbsp;
 

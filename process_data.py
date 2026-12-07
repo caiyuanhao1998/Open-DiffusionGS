@@ -203,8 +203,7 @@ if __name__ == "__main__":
     input_dir = os.path.join(args.base_path, cur_mode)
     # output_dir = os.path.join('./', 'preprocessed_data', cur_mode)
     output_dir = os.path.join(args.output_dir, cur_mode)
-    # Process test data only
-    logging.info("Starting test data processing...")
+    logging.info("Starting %s data processing...", cur_mode)
     process_directory(input_dir, output_dir, chunk_size=args.chunk_size, num_processes=args.num_processes)  
     logging.info("Processing completed!") 
     search_list_dir = os.path.join(args.output_dir, cur_mode, 'metadata')

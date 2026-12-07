@@ -12,8 +12,9 @@ import torch
 
 from diffusionGS.data.base import BaseDataset as ObjectDataset, BaseDataModuleConfig
 from diffusionGS.data.base_scene import BaseDataset as SceneDataset
+from diffusionGS.systems.diffusion_gs_system_scene import PointDiffusionSystem
 from diffusionGS.utils.checkpoint import load_denoiser_checkpoint
-from diffusionGS.utils.losses import LossComputer, MetricComputer
+from diffusionGS.utils.losses import LossComputer
 from diffusionGS.utils.misc import get_device, get_rank
 from diffusionGS.utils.callbacks import EarlyEnvironmentSetter
 from diffusionGS.models.denoiser.denoiser_utils import SplitData
@@ -109,25 +110,51 @@ class RuntimeRegressionTests(unittest.TestCase):
                 result = ObjectDataset(cfg, "train")[0]
             self.assertEqual(tuple(result["rgbs"].shape), (5, 3, 16, 16))
 
-    def test_lpips_preserves_single_image_batch(self):
-        metric = SimpleNamespace(lpips_loss_module=lambda x, y: torch.zeros(len(x), 1, 1, 1))
-        value = MetricComputer.compute_lpips(metric, torch.rand(1, 3, 16, 16), torch.rand(1, 3, 16, 16))
-        self.assertEqual(tuple(value.shape), (1,))
+    def test_scene_evaluation_saves_all_four_final_rendered_views(self):
+        truth = torch.linspace(0, 1, 4 * 3 * 8 * 8).reshape(1, 4, 3, 8, 8)
+        renders = 1 - truth
+        batch = {
+            "uid": ["example"],
+            "rgbs_input": truth,
+            "c2ws_input": torch.eye(4).repeat(1, 4, 1, 1),
+            "fxfycxcys_input": torch.ones(1, 4, 4),
+        }
+        system = Mock(device=torch.device("cpu"), true_global_step=0)
+        system.cfg.save_result_for_eval = True
+        system.cfg.save_intermediate_video = False
+        system.diffusion_inference.timestep_map = [0, 1]
+        system.diffusion_inference.p_sample_loop_progressive.return_value = [
+            {"sample": truth[:, 1:], "pred_xstart": truth[:, 1:],
+             "denoiser_output_dict": {"render_images": prediction}}
+            for prediction in (torch.zeros_like(truth), renders)
+        ]
+        PointDiffusionSystem.validation_step(system, batch, 0)
 
-    def test_metrics_accept_different_view_counts_and_weight_each_image(self):
-        class ImageMeanMetric(torch.nn.Module):
-            def forward(self, target, predicted):
-                means = target.mean(dim=(-3, -2, -1))
-                return means, means, means
+        system.save_torch.assert_called_once()
+        name, saved = system.save_torch.call_args.args
+        self.assertEqual(name, "it0/example.pt")
+        self.assertEqual(set(saved), {"render_images", "image"})
+        torch.testing.assert_close(saved["render_images"], renders[0])
+        torch.testing.assert_close(saved["image"], truth[0])
+
+    @unittest.skipUnless(torch.cuda.is_available(), "The release scoring script requires CUDA")
+    def test_release_metrics_average_input_and_target_views(self):
+        class PixelDistance(torch.nn.Module):
+            def forward(self, left, right):
+                return (left - right).square().mean(dim=(1, 2, 3), keepdim=True)
 
         with tempfile.TemporaryDirectory() as directory:
-            for name, views, value in [("one", 1, 0.25), ("two", 2, 0.75)]:
-                torch.save({"render_images": torch.zeros(views, 3, 16, 16),
-                            "image": torch.full((views, 3, 16, 16), value)}, Path(directory) / f"{name}.pt")
-            with patch("eval_scene_result.MetricComputer", ImageMeanMetric):
-                result = compute_metrics(directory, chunk=1, device="cpu")
-            self.assertEqual(result["num_images"], 3)
-            self.assertAlmostEqual(result["psnr"], 7 / 12)
+            errors = torch.tensor([[0.125, 0.25, 0.25, 0.25], [0.25, 0.5, 0.5, 0.5]])
+            for scene, values in enumerate(errors):
+                renders = values[:, None, None, None].expand(4, 3, 16, 16)
+                torch.save({"render_images": renders, "image": torch.zeros_like(renders)},
+                           Path(directory) / f"{scene}.pt")
+            with patch("diffusionGS.utils.losses.lpips.LPIPS", return_value=PixelDistance()):
+                compute_metrics(directory, chunk=1)
+            result = json.loads((Path(directory) / "eval_result.json").read_text())
+            self.assertEqual(set(result), {"psnr", "ssim", "lpips"})
+            self.assertAlmostEqual(result["psnr"], (-20 * errors.log10()).mean().item(), places=5)
+            self.assertAlmostEqual(result["lpips"], (2 * errors).square().mean().item(), places=5)
 
     def test_corrupt_preprocessing_is_reported_as_failure(self):
         with tempfile.TemporaryDirectory() as directory:

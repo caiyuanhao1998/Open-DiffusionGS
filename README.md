@@ -240,7 +240,8 @@ gobjaverse
     └── ...          
 ```
 
-After that, you need to prepare a folder that contains 3 json files call `json` like:
+Place the three split files in one directory, for example `json/`.
+
 ```
 json
 ├── test.json ## set a subset for eval
@@ -248,55 +249,76 @@ json
 └── val.json  ## set a subset for eval
 ```
 
-Then, specify the `local_dir` to this json file and the `image_dir` to the `gobjaverse` file in the config file (`diffusionGS/configs/diffusionGS_rel.yaml`) so that you can train our model using gobjaverse.
+In `diffusionGS/configs/diffusionGS_rel.yaml` (stage 1) or `diffusionGS/configs/diffusionGS_rel_512.yaml` (stage 2), set `data.local_dir` to the directory containing the three JSON files. Set `data.image_dir` to the extracted `gobjaverse/` directory containing `0/`.
+
+```yaml
+data:
+  local_dir: /path/to/json/
+  image_dir: /path/to/gobjaverse/
+```
 
 
 &nbsp;
 
 ## 4. Evaluation for Single-view Scene Reconstruction
 
-The scene-level evaluation is conducted on the [RealEstate10K](http://schadenfreude.csail.mit.edu:8000/) dataset prepocessed by [pixelSplat](https://github.com/dcharatan/pixelsplat). The model checkpoints are host on [HuggingFace](https://huggingface.co/CaiYuanhao/DiffusionGS/tree/main). 
+We evaluate scene reconstruction on [RealEstate10K](http://schadenfreude.csail.mit.edu:8000/) using the data preprocessed by [pixelSplat](https://github.com/dcharatan/pixelsplat). The table gives the reported scores for the [released checkpoints](https://huggingface.co/CaiYuanhao/DiffusionGS/tree/main).
 
 | Model | PSNR  | SSIM  | LPIPS |
 | ----- | ----- | ----- | ----- |
 | [Open-DiffusionGS(res256)](https://huggingface.co/CaiYuanhao/DiffusionGS/blob/main/scene_ckpt_256.ckpt) | 21.26 | 0.672 | 0.257 |
 | [Open-DiffusionGS(res512)](https://huggingface.co/CaiYuanhao/DiffusionGS/blob/main/scene_ckpt_512.ckpt) | - | - | - |
 
-These are previously reported release scores. The corrected evaluation below excludes the input image and renders every specified target view; the full benchmark has not been rerun with this protocol.
+The release protocol scores four final renders per scene. They correspond to the input view and the three target views in pixelSplat's `extra_files/evaluation_index_re10k.json`.
 
-We use `./extra_files/evaluation_index_re10k.json` to specify the input and target view indice. This json file is originally from [pixelSplat](https://github.com/dcharatan/pixelsplat). 
+Set `data.local_eval_dir` to the processed test `full_list.txt` and `system.shape_model.pretrained_model_name_or_path` to the 256px checkpoint in `diffusionGS/configs/diffusionGS_scene_eval.yaml`. Then run
 
-We only provide evaluation codes for scene as
 ```bash
 bash scripts/eval.sh
 ```
 
-Set `data.local_eval_dir` to the processed test `full_list.txt` and `system.shape_model.pretrained_model_name_or_path` to the downloaded scene checkpoint in `diffusionGS/configs/diffusionGS_scene_eval.yaml`. The script saves `.pt` image pairs for metrics. Set `system.save_intermediate_video` to `True` to also save videos and Gaussians. For 512px evaluation, use `bash scripts/eval_512.sh` and the corresponding config.
+For 512px, set the test list and 512px checkpoint in `diffusionGS/configs/diffusionGS_scene_eval_512.yaml`. Enable prediction saving to calculate metrics for this resolution.
 
-The supplied configs limit evaluation to 16 scenes; set `data.eval_subset=-1` to evaluate the full indexed test set. Evaluation uses one scene per GPU batch to support different target-view counts.
-
-Results are saved under `{exp_root_dir}/{name}/{trial_name}/save/it0`. For a single-GPU run, `trial_name` includes a timestamp by default; set `use_timestamp=false` for a fixed directory name.
-
-For provided config, the result will be form like
+```bash
+bash scripts/eval_512.sh system.save_result_for_eval=true
 ```
+
+Both configs select up to 16 scenes by default. Append `data.eval_subset=-1` to evaluate the full indexed test set. The original 256px launcher used eight GPUs (`CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/eval.sh`). On GPUs with limited memory, append `data.eval_batch_size=1`.
+
+Results are saved under `{exp_root_dir}/{name}/{trial_name}/save/it0`. Single-GPU runs include a timestamp by default. Set `system.save_intermediate_video=true` to also save videos and Gaussians.
+
+```text
 outputs/diffusion_gs_scene_re10k_256_stage1_eval_test/diffusion-gs-model-scene+lr0.0001@YYYYMMDD-HHMMSS/save/it0
 ├── 0a3b5fb184936a83.pt
 ├── 0a4cf8d9b81b4c6e.pt
 ├── ...
 ```
-each `.pt` store the rendered images and gt images for you to calculate metrics. if you turn `system.save_intermediate_video = True` you will see rendered videos of the scene.
 
-If you want to calculate metrics, please run:
+Each `.pt` contains the rendered and ground-truth images for one scene. If you have three-view files from the target-only evaluator, rerun evaluation in a fresh output directory to generate all four views.
+
+The `val/*` values printed during validation are placeholders. To write PSNR, SSIM and LPIPS to `eval_result.json`, pass the directory containing this run's `.pt` files to the scoring script.
+
 ```bash
 bash scripts/cal_metrics.sh --path YOUR_EVALUATION_RESULT_DIR --chunk 64
 ```
-Use the evaluation output directory containing the `.pt` files as `--path`. Metrics cover all specified target views and exclude the input image.
 
 &nbsp;
 
 
 ## 5. Training
-We provide 4 stages training scripts for you to train your own models:
+
+For scene training, set both paths in `diffusionGS/configs/diffusionGS_scene.yaml` (stage 1) or `diffusionGS/configs/diffusionGS_scene_512.yaml` (stage 2). Training reads both lists from Section 3.1 at startup and uses the `test` split for validation.
+
+```yaml
+data:
+  local_dir: YOUR_PROCESSED_DATAPATH/train/full_list.txt
+  local_eval_dir: YOUR_PROCESSED_DATAPATH/test/full_list.txt
+```
+
+For object training, use the two directories shown in [Section 3.2](#32-object-level-dataset).
+
+Run the script for your model and training stage.
+
 ```bash
 bash scripts/train_obj_stage1.sh   # object model (res256)
 bash scripts/train_obj_stage2.sh   # object model (res512)
@@ -306,7 +328,6 @@ bash scripts/train_scene_stage2.sh # scene model (res512)
 Launch scripts use the active environment and default to one GPU. Set `CUDA_VISIBLE_DEVICES` to a comma-separated device list for multi-GPU training. Config overrides can be appended to the commands above. Adjust `data.batch_size` for available GPU memory; the released training configs use large batches.
 
 For host-specific NCCL initialization issues, see the [multi-GPU validation notes](docs/README_VALIDATION.md#multi-gpu-check).
-Before training, you need to specified your data path in the config files by replacing `local_dir` to your processed `RealEstate10K` (For scene). Or `image_dir` and `local_dir` to the `gobjaverse` file and the prepared json folder (For object).
 
 Note: when you train the second stage model, remember to replace   `shape_model.pretrained_model_name_or_path: ` to the trained first stage checkpoint.
 

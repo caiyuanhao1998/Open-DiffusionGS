@@ -166,7 +166,7 @@ def main(args, extras) -> None:
 
     # parse YAML config to OmegaConf
     cfg: ExperimentConfig
-    cfg = load_config(args.config, cli_args=extras, n_gpus=n_gpus)
+    cfg = load_config(args.config, cli_args=extras, n_gpus=n_gpus, is_eval=args.validate)
 
     # set a different seed for each device
     rank = get_rank()
@@ -191,6 +191,8 @@ def main(args, extras) -> None:
         cfg.system, resumed=cfg.resume is not None
     )
     system.set_save_dir(os.path.join(cfg.trial_dir, "save"))
+    if args.validate and n_gpus > 1 and rank == 0:
+        print(f"Evaluation output directory: {system.get_save_dir()}")
 
     if args.gradio:
         fh = logging.FileHandler(os.path.join(cfg.trial_dir, "logs"))

@@ -200,7 +200,7 @@ For command-line inference on a single image, run one of the scripts below:
 python object_infer.py
 ```
 
-The generated views, point cloud, and textured mesh will be saved in `outputs/object_infer/`
+The generated views, point cloud, and textured mesh are saved under `outputs/object_infer/` or the root specified by `--output-dir`. The script removes the final extension and replaces any remaining dots in the filename with underscores. The bundled `dp.png` writes to `outputs/object_infer/dp/`, and `doctor.v2.jpg` writes to `outputs/object_infer/doctor_v2/`. Images that map to the same folder share their outputs.
 
 **Scene Generation**
 
@@ -285,7 +285,7 @@ bash scripts/eval_512.sh system.save_result_for_eval=true
 
 Both configs select up to 16 scenes by default. Append `data.eval_subset=-1` to evaluate the full indexed test set. The original 256px launcher used eight GPUs (`CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/eval.sh`). On GPUs with limited memory, append `data.eval_batch_size=1`.
 
-Results are saved under `{exp_root_dir}/{name}/{trial_name}/save/it0`. Single-GPU runs include a timestamp by default. Set `system.save_intermediate_video=true` to also save videos and Gaussians.
+Results are saved under `{exp_root_dir}/{name}/{trial_name}/save/it0`. By default, single-GPU runs append a timestamp to the tag. The multi-GPU evaluation scripts append a unique `torchrun` ID shared by all ranks and print the output directory. If you set `use_timestamp=false` or reuse a fixed `timestamp`, choose a fresh `tag` for each run to avoid scoring old `.pt` files. Set `system.save_intermediate_video=true` to also save videos and Gaussians.
 
 ```text
 outputs/diffusion_gs_scene_re10k_256_stage1_eval_test/diffusion-gs-model-scene+lr0.0001@YYYYMMDD-HHMMSS/save/it0

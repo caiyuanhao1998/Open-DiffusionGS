@@ -14,6 +14,7 @@ from diffusionGS.data.base import BaseDataset as ObjectDataset, BaseDataModuleCo
 from diffusionGS.data.base_scene import BaseDataset as SceneDataset
 from diffusionGS.systems.diffusion_gs_system_scene import PointDiffusionSystem
 from diffusionGS.utils.checkpoint import load_denoiser_checkpoint
+from diffusionGS.utils.config import load_config
 from diffusionGS.utils.losses import LossComputer
 from diffusionGS.utils.misc import get_device, get_rank
 from diffusionGS.utils.callbacks import EarlyEnvironmentSetter
@@ -23,6 +24,42 @@ from process_data import process_directory, process_torch_file
 
 
 class RuntimeRegressionTests(unittest.TestCase):
+    def test_distributed_evaluation_shares_one_directory_per_launch(self):
+        with tempfile.TemporaryDirectory() as root:
+            def eval_dir(run_id, rank, subset):
+                with patch.dict(os.environ, TORCHELASTIC_RUN_ID=run_id, RANK=str(rank)):
+                    cfg = load_config(
+                        "tag: scene", from_string=True, is_eval=True, n_gpus=2,
+                        exp_root_dir=root, cli_args=[f"data.eval_subset={subset}"],
+                    )
+                return Path(cfg.trial_dir)
+
+            first = eval_dir("run-a", 0, 4)
+            self.assertEqual(first, eval_dir("run-a", 1, 4))
+            (first / "old.pt").touch()
+            second = eval_dir("run-b", 0, 2)
+            self.assertEqual(second, eval_dir("run-b", 1, 2))
+            self.assertNotEqual(first, second)
+            self.assertFalse((second / "old.pt").exists())
+            self.assertTrue((first / "old.pt").exists())
+
+    def test_eval_run_id_preserves_other_directory_settings(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, TORCHELASTIC_RUN_ID="run-a"):
+            def trial_name(is_eval=True, n_gpus=2, **overrides):
+                return load_config(
+                    "tag: scene", from_string=True, exp_root_dir=root,
+                    is_eval=is_eval, n_gpus=n_gpus, **overrides,
+                ).trial_name
+
+            self.assertEqual(trial_name(is_eval=False), "scene")
+            self.assertRegex(trial_name(n_gpus=1), r"^scene@\d{8}-\d{6}$")
+            self.assertEqual(trial_name(resume="last.ckpt"), "scene")
+            self.assertEqual(trial_name(timestamp="@fixed"), "scene@fixed")
+            self.assertEqual(trial_name(cli_args=["use_timestamp=false"]), "scene")
+            for run_id in ("", "none", "../outside"):
+                with self.subTest(run_id=run_id), patch.dict(os.environ, TORCHELASTIC_RUN_ID=run_id):
+                    self.assertEqual(trial_name(), "scene")
+
     def test_empty_foreground_mask_has_finite_training_losses(self):
         computer = SimpleNamespace(
             lpips_loss_module=lambda x, y: torch.zeros(len(x), 1, 1, 1),

@@ -101,7 +101,9 @@ class ExperimentConfig:
         os.makedirs(self.trial_dir, exist_ok=True)
 
 
-def load_config(*yamls: str, cli_args: list = [], from_string=False, **kwargs) -> Any:
+def load_config(
+    *yamls: str, cli_args: list = [], from_string=False, is_eval: bool = False, **kwargs
+) -> Any:
     if from_string:
         yaml_confs = [OmegaConf.create(s) for s in yamls]
     else:
@@ -110,6 +112,17 @@ def load_config(*yamls: str, cli_args: list = [], from_string=False, **kwargs) -
     cfg = OmegaConf.merge(*yaml_confs, cli_conf, kwargs)
     OmegaConf.resolve(cfg)
     assert isinstance(cfg, DictConfig)
+    if (
+        is_eval
+        and cfg.get("n_gpus", 1) > 1
+        and cfg.get("use_timestamp", True)
+        and cfg.get("timestamp") is None
+        and not cfg.get("resume")
+    ):
+        # torchrun --standalone assigns one UUID per launch, shared by all ranks.
+        run_id = os.environ.get("TORCHELASTIC_RUN_ID")
+        if run_id and run_id != "none" and os.path.basename(run_id) == run_id:
+            cfg.timestamp = f"@{run_id}"
     scfg = parse_structured(ExperimentConfig, cfg)
     return scfg
 

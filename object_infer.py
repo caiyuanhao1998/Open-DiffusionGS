@@ -1,6 +1,7 @@
 """Generate object views, Gaussian points, and an optional mesh from one image."""
 import argparse
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import torch
 from torchvision.utils import save_image
@@ -8,15 +9,25 @@ from torchvision.utils import save_image
 from diffusionGS.pipline_obj import DiffusionGSPipeline
 
 
+def image_output_dir(root, image):
+    if image.startswith(("http://", "https://")):
+        image = urlsplit(image).path
+    stem = Path(image).stem
+    if stem in {"", ".", ".."}:
+        stem = "image"
+    return Path(root) / stem.replace(".", "_")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-dir", default="CaiYuanhao/DiffusionGS")
     parser.add_argument("--image", default=str(Path(__file__).parent / "extra_files/test_cases/dp.png"))
-    parser.add_argument("--output-dir", default="outputs/object_infer")
+    parser.add_argument("--output-dir", default="outputs/object_infer",
+                        help="Root directory for a subfolder named after the input image")
     parser.add_argument("--no-mesh", action="store_true", help="Skip mesh extraction and OBJ export")
     args = parser.parse_args()
 
-    output_dir = Path(args.output_dir)
+    output_dir = image_output_dir(args.output_dir, args.image)
     output_dir.mkdir(parents=True, exist_ok=True)
     pipeline = DiffusionGSPipeline.from_pretrained(
         args.model_dir, device="cuda:0", torch_dtype=torch.float16,
